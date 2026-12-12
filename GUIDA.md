@@ -4,6 +4,37 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide fi
 
 ---
 
+## Beta 0.46.3 — Correzione: gli annunci di YouTube non venivano tolti
+
+Installer PC: `dist\VARCO Setup 0.46.3.exe` (con la firma VMP).
+
+### Cosa cambia
+- **Su YouTube partivano le pubblicità anche con il blocco attivo**, e spesso dopo un po' il video si fermava con «Si è verificato un problema. Riprova più tardi». Succedeva anche negli account separati.
+  - **Causa, dalla 0.45:** le regole di uBlock per YouTube sono piccoli script (scriptlet) che tolgono gli annunci dai dati del video. Il loro codice sta nelle «risorse» di uBlock, e i motori nati dalle liste separate non le avevano. Così gli annunci restavano, ma i loro controlli venivano bloccati: è proprio quello che YouTube punisce.
+  - **Correzione:**
+    - le risorse di uBlock (`resources.json`) si scaricano e si controllano insieme alle liste;
+    - chi ha già le liste le riceve da solo al primo avvio;
+    - gli script del blocco partono all'avvio della pagina, prima dei suoi script, così YouTube non vede mai gli annunci.
+  - Nel registro del blocco, su YouTube, le pubblicità bloccate scendono a zero: non c'è più un annuncio da controllare.
+- Vale in tutti i workspace, compresi quelli con account separati.
+
+### Test da fare
+- [ ] **T391** — Dopo l'installazione aspetta qualche secondo (VARCO scarica le risorse una volta sola). Poi, nel workspace con account separati, apri un video di YouTube: non partono pubblicità. **📸**
+- [ ] **T392** — Guarda lo stesso video per qualche minuto: va avanti senza «Si è verificato un problema». Se compare ancora, prova lo scudo → «Spento» → 1 ora e ricarica, e annota se con il blocco spento succede lo stesso: serve a capire se resta un problema del sito.
+- [ ] **T393** — Un video anche nel workspace normale: niente pubblicità, il video va.
+
+**Stato:**
+- 292 test superati.
+- **Provato in VARCO** con un profilo di prova, senza account:
+  - prima della correzione: pubblicità di circa 15 secondi, sia nel workspace normale sia con gli account separati, con i controlli bloccati;
+  - dopo: niente pubblicità, dati degli annunci tolti prima che il player li legga, video da 0 secondi in avanti;
+  - 31 script per YouTube eseguiti all'avvio della pagina.
+- **Da sapere:**
+  - In questo ambiente di prova, su alcuni video l'errore «Something went wrong» dopo 30–60 secondi è comparso anche con il blocco spento. Quindi una parte del problema può venire dal nuovo sistema di streaming di YouTube.
+  - Per questo il test T392 confronta blocco acceso e spento sul tuo account vero.
+
+---
+
 ## Beta 0.46.2 — Correzioni: salvataggio con Bitwarden e ritorno al launcher dopo un accesso
 
 Installer PC: `dist\VARCO Setup 0.46.2.exe` (con la firma VMP).

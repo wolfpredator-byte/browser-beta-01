@@ -124,3 +124,11 @@ test('reindirizzamenti solo per script, immagini e stili (Beta 0.46.1)',()=>{
   assert.deepStrictEqual(R.safeResponse({cancel:true},'xhr'),{cancel:true});
   assert.deepStrictEqual(R.safeResponse({},'xhr'),{});
 });
+
+test('risorse di uBlock: solo un JSON vero con gli scriptlet (Beta 0.46.3)',()=>{
+  const ok=JSON.stringify({scriptlets:{'json-prune.js':{content:'x'.repeat(20000)}},redirects:{}});
+  assert.strictEqual(R.validResources(ok),true);
+  assert.strictEqual(R.validResources('<html>'+'x'.repeat(20000)),false);
+  assert.strictEqual(R.validResources('{"a":1}'),false);
+  assert.strictEqual(R.validResources('{'+'x'.repeat(20000)),false);
+});
