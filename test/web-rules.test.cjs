@@ -62,21 +62,3 @@ test('Beta 0.35 login Google: identità originale di Electron solo sulle pagine 
   const headers=loginHeaders({'user-agent':clean,'sec-ch-ua':'"Chromium";v="142"',Accept:'*/*'},original);
   assert.deepEqual(headers,{'sec-ch-ua':'"Chromium";v="142"',Accept:'*/*','User-Agent':original});
 });
-
-test('YouTube: identità di Electron senza nome dell\'app, pagine video e verifica (Beta 0.46.4)',()=>{
-  const r=require('../lib/web-rules.cjs');
-  const original='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) personal-workspace-browser/0.46.4 Chrome/142.0.7444.265 Electron/39.8.10 Safari/537.36';
-  const yt=r.electronUserAgent(original,'personal-workspace-browser');
-  assert.equal(yt,'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/142.0.7444.265 Electron/39.8.10 Safari/537.36');
-  const clean=r.cleanUserAgent(original,'personal-workspace-browser');
-  assert.equal(r.userAgentFor('https://www.youtube.com/watch?v=x',clean,original,yt),yt);
-  assert.equal(r.userAgentFor('https://music.youtube.com/',clean,original,yt),yt);
-  assert.equal(r.userAgentFor('https://www.youtube-nocookie.com/embed/x',clean,original,yt),yt);
-  assert.equal(r.userAgentFor('https://accounts.youtube.com/accounts/CheckConnection',clean,original,yt),original,'il login resta quello di prima');
-  assert.equal(r.userAgentFor('https://notyoutube.com/',clean,original,yt),clean);
-  assert.equal(r.userAgentFor('https://example.com/',clean,original,yt),clean);
-  assert.equal(r.youTubeRequest('https://rr3---sn-x.googlevideo.com/videoplayback?a=1','https://www.youtube.com/watch?v=x'),true);
-  assert.equal(r.youTubeRequest('https://jnn-pa.googleapis.com/$rpc/x','https://www.youtube.com/'),true);
-  assert.equal(r.youTubeRequest('https://rr3---sn-x.googlevideo.com/videoplayback','https://example.com/'),false,'altri siti: identità normale');
-  assert.equal(r.youTubeRequest('https://www.youtube.com/youtubei/v1/player',''),true);
-});

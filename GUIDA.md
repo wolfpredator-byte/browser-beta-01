@@ -4,6 +4,42 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide fi
 
 ---
 
+## Beta 0.47.0 — Motore nuovo: Electron 45 (Chromium 156)
+
+Installer PC: `dist\VARCO Setup 0.47.0.exe` (con la firma VMP).
+
+### Cosa cambia
+- **VARCO passa da Electron 39 (Chromium 142) a Electron 45 (Chromium 156)**, sempre nella versione di castLabs con Widevine (`v45.5.0+wvcus`).
+  - Electron 39 non era più supportato: niente più correzioni di sicurezza. La 45 è l'ultima versione stabile.
+  - Chromium 156 è vicino al Chrome di oggi (158): per i siti VARCO è un browser recente, non uno di un anno fa.
+- **YouTube torna all'identità di tutti gli altri siti.**
+  - Nella 0.46.4, con Electron 39, su YouTube VARCO si presentava come Electron: come Chrome non superava la verifica anti-bot e il video si fermava a circa 45 secondi.
+  - Con Electron 45 la verifica passa anche come Chrome: 5 video su 5 oltre il minuto, stato dello streaming «verifica superata».
+  - Così l'identità è di nuovo una sola. Ne beneficiano anche i video di YouTube incorporati in altri siti, che con la regola speciale potevano ancora fermarsi.
+- **Correzione interna per il nuovo motore:** il ponte delle icone delle estensioni (`preload.cjs`) usava un modulo di Node che Electron 45 non permette più nei preload in sandbox. Ora ha un suo piccolo gestore di eventi.
+- Dalla 45 Electron non si scarica più da solo con `npm install`: per gli sviluppatori c'è `npm run electron:download`.
+
+### Test da fare
+- [ ] **T399** — Installa la 0.47.0: VARCO si apre con le tue schede e i tuoi workspace come prima.
+- [ ] **T400** — Bitwarden: l'icona c'è, l'estensione si sblocca, compila un accesso e salva una password nuova. **📸**
+- [ ] **T401** — YouTube nel workspace con account separati e in quello normale: niente pubblicità, il video va oltre i 2 minuti senza «Si è verificato un problema».
+- [ ] **T402** — Un contenuto protetto (Spotify o Netflix): parte. Widevine è stato provato pronto, ma la firma VMP la provano solo i servizi veri.
+- [ ] **T403** — Le cose di tutti i giorni: login Google, schede divise, finestrella del video, screenshot, lettore multimediale, launcher, companion. Annota tutto quello che sembra diverso da prima.
+
+**Stato:**
+- 293 test superati (tolto quello della regola speciale di YouTube).
+- **Provato in VARCO** con un profilo di prova:
+  - avvio senza errori (finestra, 18 schede, ponte delle estensioni, blocco annunci pronto, Widevine 4.10 pronto);
+  - YouTube con l'identità Chrome 156: 5 video su 5 con «verifica superata», oltre i 63 secondi, niente pubblicità;
+  - gli altri siti hanno la stessa identità.
+- **Non provato:**
+  - le estensioni: il profilo di prova non ne ha. Bitwarden va provato da te (T400);
+  - i video incorporati in altri siti;
+  - le funzioni dei punti T402–T403.
+- **Da sapere:** nella 45 la cifratura di Windows usata per password e segreti (`safeStorage`) è segnata come «da sostituire» ma funziona ancora. Andrà aggiornata in una versione futura.
+
+---
+
 ## Beta 0.46.4 — Correzione: YouTube fermava il video dopo circa 45 secondi
 
 Installer PC: `dist\VARCO Setup 0.46.4.exe` (con la firma VMP).

@@ -10,8 +10,13 @@ pathForFile:file=>{try{return webUtils.getPathForFile(file);}catch{return '';}}}
 // È la parte di browser-action.js che parla col processo principale; gli elementi grafici li carica
 // index.html da viewer/vendor/frame/ (estratti da scripts/vendor.cjs): la cornice resta in sandbox.
 {
-  const {EventEmitter}=require('events');
-  const emitter=new EventEmitter();
+  // Beta 0.47: da Electron 45 i preload in sandbox non hanno più require('events'): un piccolo emettitore nostro.
+  const listeners=new Map();
+  const emitter={
+    addListener(name,fn){if(!listeners.has(name))listeners.set(name,new Set());listeners.get(name).add(fn);},
+    removeListener(name,fn){listeners.get(name)?.delete(fn);},
+    emit(name,...args){for(const fn of [...(listeners.get(name)||[])]){try{fn(...args);}catch(e){console.error(e);}}},
+  };
   const actions=new Map(),observers=new Map();
   const invoke=(name,partition,...args)=>ipcRenderer.invoke('crx-msg-remote',partition,name,...args);
   const browserAction={
