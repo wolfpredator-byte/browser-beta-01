@@ -4,6 +4,40 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.47.2 — Cifratura dei segreti aggiornata per Electron 45
+
+Installer PC: `dist\VARCO Setup 0.47.2.exe`.
+
+### Cosa cambia
+- **La cifratura di Windows usata da VARCO passa alla nuova versione asincrona** di Electron (`safeStorage`). Quella vecchia nella 45 è deprecata e verrà tolta.
+- Riguarda tre cose:
+  - le password salvate prima di Bitwarden;
+  - le chiavi dei telefoni collegati;
+  - i segreti dei progetti.
+- Bitwarden non passa da qui: VARCO non conserva la master password né i segreti del vault.
+- È tutto in un modulo solo, `lib/secure-store.cjs`. La protezione resta la stessa: DPAPI, legata al tuo account Windows.
+- **I dati già salvati si leggono senza conversioni.** Il formato è lo stesso (`v10`) e vale nei due sensi: anche la 0.47.1 legge quelli nuovi, se mai tornassi indietro.
+- Cosa cambia per chi usa VARCO:
+  - **Telefono:** le chiavi degli abbinamenti vengono lette una volta all'avvio e restano solo in memoria, invece di essere decifrate a ogni messaggio.
+  - **Comandi dei progetti:** il comando parte qualche millisecondo dopo il clic, dopo che VARCO ha letto i segreti.
+
+### Test da fare
+- [ ] **T406** — Telefono collegato: manda una scheda dal telefono al PC, e una dal PC al telefono. Funziona senza abbinarlo di nuovo.
+- [ ] **T407** — Un progetto con segreti, per esempio il monitor del Manifest di Destiny: il comando o il monitor li riceve ancora.
+- [ ] **T408** — Impostazioni → Password, se ne hai ancora in VARCO: «Mostra» e «Copia» funzionano.
+
+**Stato:**
+- 293 test superati, 152 file controllati.
+- **Provato in VARCO** con un profilo di prova:
+  - un valore salvato con la vecchia cifratura si legge con la nuova, e viceversa;
+  - un dato rovinato dà «non leggibile» invece di un errore;
+  - telefono finto abbinato con una chiave nel formato della 0.47.1: risposta 200, apribile; con una chiave sbagliata: 403;
+  - password: importazione da CSV, «Mostra», sincronizzazione, nuova importazione senza doppioni, eliminazione;
+  - progetto finto: un segreto nuovo e uno nel formato vecchio arrivano tutti e due al comando, e un secondo avvio dello stesso comando viene rifiutato.
+- **Non provati** sui dati veri: il tuo telefono (T406), i tuoi progetti (T407) e le tue password (T408).
+
+---
+
 ## Beta 0.47.1 — Pulizia del progetto
 
 Installer PC: `dist\VARCO Setup 0.47.1.exe`. Per chi usa VARCO non cambia niente: è una versione di riordino.

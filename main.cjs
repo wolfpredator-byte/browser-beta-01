@@ -74,6 +74,7 @@ function start(){
   // Nessun menu applicazione: le scorciatoie sono gestite da window-rules.cjs,
   // e il menu predefinito di Electron ricaricherebbe la cornice invece della pagina.
   Menu.setApplicationMenu(null);
+  require('./lib/secure-store.cjs').init(); // Beta 0.47.2: cifratura dei segreti pronta prima che serva
   // Identità dell'app per Windows (notifiche, barra delle applicazioni): coincide con
   // build.appId di package.json nell'eseguibile; durante lo sviluppo è electron.exe.
   app.setAppUserModelId(app.isPackaged?'local.personal-workspace-browser':process.execPath);
