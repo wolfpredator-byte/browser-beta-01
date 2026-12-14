@@ -59,4 +59,9 @@ sh(`npx electron-builder --win portable --projectDir "${setupDir}" --config "${c
 const built=path.join(root,'dist','setup-build',`VARCO Setup ${version}.exe`);
 const target=path.join(root,'dist',`VARCO Setup ${version}.exe`);
 fs.copyFileSync(built,target);
+// Beta 0.47.1: regola del progetto, quando si costruisce un installer il vecchio si elimina (le release su GitHub li conservano).
+// Via anche la seconda copia che restava in setup-build (~100 MB a versione).
+const installer=/^VARCO Setup .+\.exe$/;
+for(const name of fs.readdirSync(path.dirname(built)))if(installer.test(name))fs.rmSync(path.join(path.dirname(built),name),{force:true});
+for(const name of fs.readdirSync(path.dirname(target)))if(installer.test(name)&&name!==path.basename(target))fs.rmSync(path.join(path.dirname(target),name),{force:true});
 console.log(`\n✔ Installer pronto: ${target} (${Math.round(fs.statSync(target).size/1048576)} MB)`);

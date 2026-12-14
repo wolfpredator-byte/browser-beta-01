@@ -1071,9 +1071,6 @@ body[data-tabs-orientation="vertical"] .tab[data-drop="after"]::after{bottom:-13
   background:rgba(var(--v-field-rgb),.35);color:inherit;font:12.5px/1.55 'Cascadia Code',Consolas,monospace;tab-size:2;outline:none}
 .site-style-editor:focus{border-color:var(--v-accent)}
 /* Modalità compatta (Beta 0.28): le barre entrano sopra la foto della pagina, dal loro lato. */
-#compactShots{position:fixed;inset:0;z-index:30;pointer-events:none}
-#compactShots[hidden]{display:none}
-#compactShots img{position:absolute;display:block}
 body[data-peek] [data-peek-on]{position:relative;z-index:40!important;background:rgba(var(--v-bg-rgb),.9)!important;backdrop-filter:blur(18px) saturate(1.2);
   box-shadow:0 10px 40px rgba(0,0,0,.45);transition:transform var(--dur-2) var(--ease-out),opacity var(--dur-2) var(--ease-out)}
 body[data-peek] #globalSidebar[data-peek-on],body[data-peek] .tabbar[data-peek-on]{position:absolute}

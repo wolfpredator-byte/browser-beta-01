@@ -2146,36 +2146,21 @@ function peekBlocks(side){
  return out.filter(Boolean);
 }
 function showCompactPeek(message){
- const body=document.body,layer=$('compactShots');
+ const body=document.body;
  clearTimeout(peekTimer);
  if(!message.side){
    body.classList.add('peek-leaving');
    peekTimer=setTimeout(()=>{
      body.classList.remove('peek-leaving');delete body.dataset.peek;
      for(const n of document.querySelectorAll('[data-peek-on]'))n.removeAttribute('data-peek-on');
-     layer.replaceChildren();layer.hidden=true;
    },320);
    return;
  }
  body.classList.remove('peek-leaving');
  // Beta 0.36: niente foto, la pagina vera scivola di lato (lib/compact.cjs): la barra entra subito.
- if(!message.shots?.length){
-   layer.replaceChildren();layer.hidden=true;
-   for(const n of document.querySelectorAll('[data-peek-on]'))n.removeAttribute('data-peek-on');
-   for(const n of peekBlocks(message.side))n.setAttribute('data-peek-on','');
-   body.dataset.peek=message.side;
-   return;
- }
- const images=message.shots.map(shot=>{const img=el('img',{src:shot.image,alt:''});placeRect(img,shot.bounds);return img;});
- layer.replaceChildren(...images);layer.hidden=false;
- // setTimeout e non requestAnimationFrame: con la pagina che copre tutta la cornice, Chromium sospende i fotogrammi.
- // La barra entra solo dopo che la pagina vera si è nascosta: finché la copre, Chromium non fa avanzare le animazioni.
- Promise.all(images.map(img=>img.decode().catch(()=>{}))).then(()=>setTimeout(async()=>{
-   await act('compactPeekReady');
-   for(const n of document.querySelectorAll('[data-peek-on]'))n.removeAttribute('data-peek-on');
-   for(const n of peekBlocks(message.side))n.setAttribute('data-peek-on','');
-   body.dataset.peek=message.side;
- },16));
+ for(const n of document.querySelectorAll('[data-peek-on]'))n.removeAttribute('data-peek-on');
+ for(const n of peekBlocks(message.side))n.setAttribute('data-peek-on','');
+ body.dataset.peek=message.side;
 }
 // Mentre scrivi (barra degli indirizzi, ricerca nella pagina) le barre restano aperte.
 document.addEventListener('focusin',e=>{if(state.frame?.config?.compact&&e.target.matches(COMPACT_TYPING))act('compactHold',{on:true});});
