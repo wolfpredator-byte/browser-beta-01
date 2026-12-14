@@ -92,6 +92,8 @@
     st.wsColors=Object.fromEntries((cc.workspaces||[]).map(w=>[w.name,w.color]));
     st.collapsed=new Set();st.expanded=new Set();
     $('palette').hidden=false;
+    // Beta 0.47.4: senza foto della pagina (Home) sfochiamo la cornice stessa (#palette.flat): resta riconoscibile ma non compete.
+    $('palette').classList.toggle('flat',!(message.backdrop&&message.bounds));
     render(true);
     input().focus();
     // Le tessere di "Apri subito" vogliono subito la miniatura (schede e siti aperti).

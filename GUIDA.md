@@ -4,6 +4,29 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.47.4 — Command center rifinito
+
+Installer PC: `dist\VARCO Setup 0.47.4.exe`. Prima parte delle correzioni della critica di design di barra, launcher e command center (`.impeccable/critique/`).
+
+### Cosa cambia
+- **Niente più barre di scorrimento bianche nel command center (F1).** Tornano quelle scure di VARCO. Anche la lista del launcher ha barre scure.
+- **La card «Crea» non esce più dal bordo (F2).** I titoli lunghi ("Sessione dalle schede aperte", "Prompt per JARVIS") vanno a capo e la bacheca non scorre più di lato.
+- **Sulla Home lo sfondo dietro il command center è sfocato (F4).** Prima la Home restava nitida e si vedevano due campi di ricerca. Lo stesso succede su una pagina web quando VARCO non riesce a fotografarla.
+- **Meno luce attorno alle cose (F18).** Tolto il bagliore da tessere selezionate, azioni, icone "live", righe dell'anello e nucleo del launcher, e la sfumatura della card JARVIS. Resta solo sull'arco dell'anello.
+- **Le tessere non toccano più il bordo (F27).** Un po' di margine attorno alla bacheca, così anche il bordo della selezione si vede intero.
+
+### Test da fare
+- [ ] **T410**: sulla Home premi F1. Lo sfondo è sfocato, nessuna barra bianca, la card «Crea» è intera a destra.
+- [ ] **T411**: su una pagina web premi F1. La pagina dietro è sfocata e riconoscibile, con il tema chiaro, scuro e OLED.
+- [ ] **T412**: Ctrl+Alt+Spazio (o la tua scorciatoia). Il launcher si apre senza alone attorno al nucleo; scrivendo, la lista dei risultati ha barre scure.
+
+**Stato:**
+- Provato in VARCO con un profilo di prova: command center su Home e su pagina web, launcher in modalità fast.
+  - Larghezza del contenuto uguale a quella visibile (prima 1272 contro 1204).
+- **Non provati:** il tema chiaro (T411) e l'installer.
+
+---
+
 ## Beta 0.47.3 — La cornice divisa in parti
 
 Installer PC: `dist\VARCO Setup 0.47.3.exe`. Per chi usa VARCO non cambia niente: è un riordino del codice.
