@@ -5,7 +5,9 @@
 /* Beta 0.47.4: sulla Home non c'è una foto della pagina da sfocare: sfochiamo la cornice dietro. */
 #palette.flat{backdrop-filter:blur(10px) brightness(.6)}
 #cc{position:absolute;inset:70px 12px 56px 64px;--cc-glass:rgba(var(--v-bg-rgb),.86);--cc-line:rgba(var(--v-ink-rgb),.1);--cc-line2:rgba(var(--v-ink-rgb),.16);
-  --cc-fg:rgba(var(--v-ink-rgb),.94);--cc-muted:rgba(var(--v-ink-rgb),.62);--cc-faint:rgba(var(--v-ink-rgb),.4);color:var(--cc-fg);font-size:13px}
+  --cc-fg:rgba(var(--v-ink-rgb),.94);--cc-muted:rgba(var(--v-ink-rgb),.7);--cc-faint:rgba(var(--v-ink-rgb),.58);color:var(--cc-fg);font-size:13px}
+/* Beta 0.47.6: il testo tenue era al 40% (3.7:1, sotto il minimo AA); ora .58 (circa 6:1) e le etichette piccole crescono un po'. */
+.cc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #cc.enter .cc-board,#cc.enter .cc-ringwrap{animation:v-pop-in var(--dur-2,.2s) var(--ease-spring,ease-out)}
 #cc kbd{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:5px;font:500 10.5px/1 inherit;font-family:inherit;
   color:var(--cc-muted);background:rgba(var(--v-ink-rgb),.06);border:1px solid rgba(var(--v-ink-rgb),.13);border-bottom-width:2px}
@@ -32,7 +34,7 @@
 .cc-ws{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;color:var(--cc-muted);white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 .cc-ws::before{content:'';flex:none;width:6px;height:6px;border-radius:50%;background:var(--w)}
 .cc-live{font-size:10.5px;color:var(--v-accent)}
-.cc-split{font-size:10.5px;color:var(--cc-faint);padding:6px 10px 2px}
+.cc-split{font-size:11px;color:var(--cc-faint);padding:6px 10px 2px}
 .cc-more{margin:2px 10px 6px;font:inherit;font-size:11.5px;color:var(--v-accent);background:none;border:0;cursor:pointer;padding:0}
 .cc-more:hover{text-decoration:underline}
 .cc-empty{padding:30px 20px;text-align:center;color:var(--cc-muted)}
@@ -59,7 +61,7 @@
 .cc-pv-meta .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:2px}
 .cc-pv-meta em{font-style:normal;font-size:10.5px;color:var(--cc-faint);display:inline-flex;gap:4px;align-items:center}
 .cc-pv-meta em .cc-svg{width:12px;height:12px}
-.cc-pv-h{font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--cc-faint);margin:10px 0 6px}
+.cc-pv-h{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cc-faint);margin:10px 0 6px}
 .cc-commits{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
 .cc-commits li{display:grid;grid-template-columns:auto 1fr auto;gap:8px;font-size:11.5px;align-items:baseline}
 .cc-commits code{font:10.5px Consolas,monospace;color:var(--v-accent)}
@@ -78,7 +80,7 @@
 .cc-scopes{display:flex;gap:2px;padding:4px;border-radius:999px;background:var(--cc-glass);border:1px solid var(--cc-line);overflow:hidden;flex:none;max-width:52%}
 /* Beta 0.47.4: niente scrollbar-width (spegneva il tema scuro delle barre di VARCO e tornavano quelle bianche); mai scorrimento di lato. */
 .cc-scroll{flex:1;min-height:0;overflow-x:hidden;overflow-y:auto;padding:6px 8px 80px}
-.cc-lab{font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--cc-faint);margin:2px 0 8px 4px;display:flex;align-items:center;gap:8px}
+.cc-lab{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cc-faint);margin:2px 0 8px 4px;display:flex;align-items:center;gap:8px}
 .cc-lab .cc-svg{width:13px;height:13px}
 .cc-tiles{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px}
 .cc-tile{all:unset;box-sizing:border-box;position:relative;padding:10px;border-radius:16px;background:var(--cc-glass);backdrop-filter:blur(24px);border:1px solid var(--cc-line2);
@@ -94,7 +96,7 @@
 .cc-card{break-inside:avoid;margin-bottom:12px;border-radius:18px;background:var(--cc-glass);backdrop-filter:blur(24px);border:1px solid var(--cc-line2);padding:6px;box-shadow:inset 0 1px 0 rgba(var(--v-ink-rgb),.05)}
 .cc-ch{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:8px;width:100%;padding:8px 10px 6px;font-size:12px;color:var(--cc-muted);cursor:pointer}
 .cc-ch b{font-weight:600;color:var(--cc-fg);font-size:13px}
-.cc-ch .n{font-size:10.5px;padding:1px 7px;border-radius:99px;background:rgba(var(--v-ink-rgb),.07)}
+.cc-ch .n{font-size:11px;padding:1px 7px;border-radius:99px;background:rgba(var(--v-ink-rgb),.07)}
 .cc-ch .tog{margin-left:auto;display:flex;transition:transform .15s}
 .cc-card.closed .tog{transform:rotate(-90deg)}
 .cc-r{display:flex;align-items:center;gap:10px;padding:6px 8px;border-radius:12px;min-height:40px;cursor:pointer}
@@ -127,7 +129,7 @@
 .cc-seg.on path{fill:rgba(var(--v-accent-rgb),.16);stroke:rgba(var(--v-accent-rgb),.7)}
 .cc-seg.empty{opacity:.3;pointer-events:none}
 .cc-arc{fill:none;stroke:var(--v-accent);stroke-width:3;stroke-linecap:round;filter:drop-shadow(0 0 6px rgba(var(--v-accent-rgb),.8))}
-.cc-rlab{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--cc-muted);text-align:center;width:84px}
+.cc-rlab{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:2px;pointer-events:none;font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--cc-muted);text-align:center;width:88px}
 .cc-rlab .cc-svg{width:17px;height:17px}
 .cc-rlab.on{color:var(--v-accent)}
 .cc-rlab .n{letter-spacing:0;color:var(--cc-faint)}
@@ -143,7 +145,7 @@
 .cc-ractions .cc-act{background:rgba(var(--v-bg-rgb),.95);font-size:11.5px;padding:5px 11px}
 .cc-ractions .cc-act.on{background:var(--v-accent)}
 .cc-fan{width:min(420px,40%);max-height:100%;display:flex;flex-direction:column;gap:6px;min-height:0}
-.cc-fan h3{margin:0 0 4px 6px;font-weight:500;font-size:10.5px;letter-spacing:.24em;text-transform:uppercase;color:var(--cc-faint);display:flex;gap:8px;align-items:center}
+.cc-fan h3{margin:0 0 4px 6px;font-weight:500;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--cc-faint);display:flex;gap:8px;align-items:center}
 .cc-fan .cc-scroll{flex:0 1 auto;padding:4px 4px 4px 34px;display:flex;flex-direction:column;gap:6px}
 .cc-fi{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;background:var(--cc-glass);backdrop-filter:blur(24px);border:1px solid var(--cc-line2);min-height:44px;transition:transform .18s;cursor:pointer}
 .cc-fi:hover{border-color:rgba(var(--v-ink-rgb),.3)}

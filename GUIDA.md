@@ -4,6 +4,37 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.47.6 — Command center per tastiera e lettori di schermo
+
+Installer PC: `dist\VARCO Setup 0.47.6.exe`. Terza parte delle correzioni della critica di design: accessibilità e tastiera.
+
+### Cosa cambia
+- **I lettori di schermo seguono il command center (F7).** Prima le righe erano blocchi muti: muovendoti con ↑/↓ non veniva letto niente.
+  - La casella di ricerca è una «casella combinata» che punta all'elenco dei risultati, e il risultato scelto viene letto a ogni freccia.
+  - Ogni sezione (Comandi, JARVIS, Crea…) è un gruppo con il suo nome.
+  - Scrivendo, dopo un attimo viene letto quanti risultati ci sono e il primo; con Tab viene letta l'azione scelta.
+- **Tutto da tastiera (F8).**
+  - **Ctrl+1…8** sceglie «Dove cercare»: 1 Ovunque, 2 Questo workspace, 3 Schede, 4 Progetti, 5 Fast link, 6 Comandi, 7 Web, 8 JARVIS. La scorciatoia è scritta nel suggerimento di ogni pulsante. Prima «Questo workspace» si raggiungeva solo col mouse.
+  - **Ctrl+M** apre «Mostra tutti» della sezione in cui sei (e la richiude). Il tasto compare accanto a «Mostra tutti» quando sei in quella sezione.
+  - Alt+1…9 resta dei fast link e Ctrl+0 dello zoom.
+- **Etichette più leggibili (F19).** Il testo tenue passa dal 40% al 58% (contrasto circa 6:1, prima 3.7:1). Le etichette piccole («APRI SUBITO», i numeri delle sezioni, i nomi sull'anello) crescono a 11px con meno spaziatura tra le lettere. Anche il testo secondario è un po' più chiaro, per restare un gradino sopra.
+
+### Test da fare
+- [ ] **T417**: con l'Assistente vocale di Windows (Ctrl+Win+Invio) apri F1 e scendi con ↓: viene letto il risultato scelto. Con Tab viene letta l'azione.
+- [ ] **T418**: F1, Ctrl+2. Si accende «Questo workspace». Ctrl+1 torna a «Ovunque».
+- [ ] **T419**: F1, scendi fino a Comandi (Alt+↓), premi Ctrl+M. Compaiono tutti i comandi; Ctrl+M di nuovo li richiude.
+- [ ] **T420**: le etichette piccole del command center si leggono bene nei temi scuro, chiaro e OLED.
+
+**Stato:**
+- Provato in VARCO con un profilo di prova:
+  - ruoli e risultato scelto (combobox, listbox, aria-selected);
+  - annunci di Tab e Ctrl+2;
+  - Ctrl+M su Comandi (da 14 a 53 righe);
+  - colore delle etichette.
+- **Non provati:** un vero lettore di schermo (T417), il tema chiaro (T420) e l'installer.
+
+---
+
 ## Beta 0.47.5 — Command center e launcher dicono le cose come stanno
 
 Installer PC: `dist\VARCO Setup 0.47.5.exe`. Seconda parte delle correzioni della critica di design: stati e testi.

@@ -169,10 +169,28 @@
     inputEl=document.createElement('input');
     inputEl.className='cc-input';inputEl.spellcheck=false;inputEl.autocomplete='off';
     inputEl.setAttribute('aria-label','Cerca nel command center');
-    inputEl.addEventListener('input',()=>{st.q=inputEl.value;st.sel=0;st.act=0;askSuggestions();render();});
+    // Beta 0.47.6: combobox + listbox, così i lettori di schermo leggono il risultato scelto con ↑/↓ (aria-activedescendant).
+    inputEl.setAttribute('role','combobox');inputEl.setAttribute('aria-expanded','true');
+    inputEl.setAttribute('aria-controls','ccList');inputEl.setAttribute('aria-autocomplete','list');
+    inputEl.addEventListener('input',()=>{st.q=inputEl.value;st.sel=0;st.act=0;askSuggestions();render();announceCount();});
     inputEl.addEventListener('keydown',onKey);
     return inputEl;
   }
+  // Beta 0.47.6: annunci per i lettori di schermo (numero di risultati, azione scelta con Tab). La regione sta fuori da #cc,
+  // che viene ridisegnato a ogni tasto: una regione ricreata ogni volta non verrebbe letta.
+  let liveTimer=null;
+  function announce(text){
+    let live=$('ccLive');
+    if(!live){live=document.createElement('div');live.id='ccLive';live.className='cc-sr';live.setAttribute('aria-live','polite');$('palette').appendChild(live);}
+    live.textContent=text;
+  }
+  function announceCount(prefix=''){
+    clearTimeout(liveTimer);
+    liveTimer=setTimeout(()=>{if(!st.open)return;const n=flat.length,x=current();
+      announce(prefix+(!n?'Nessun risultato':`${n} ${n===1?'risultato':'risultati'}${x?' · '+x.label+' · '+((x.actions||[])[0]||''):''}`));},450);
+  }
+  const optId=k=>'cc-o'+k;
+  const optAttrs=k=>`id="${optId(k)}" role="option" aria-selected="${k===st.sel}"`;
   let suggestTimer=null;
   function askSuggestions(){
     clearTimeout(suggestTimer);
@@ -184,7 +202,7 @@
     }),200);
   }
   const placeholder=()=>st.style==='ring'?'Cerca…':'Cerca, apri o crea qualcosa…  (> comandi · @ schede · # progetti · / fast link · ? JARVIS · + crea)';
-  const scopeChips=()=>{const {forced}=R.parseQuery(st.q);return R.SCOPES.map(([k,l])=>`<button class="cc-chip${(forced||st.scope)===k?' on':''}" data-scope="${k}">${esc(l)}</button>`).join('');};
+  const scopeChips=()=>{const {forced}=R.parseQuery(st.q);return R.SCOPES.map(([k,l],i)=>`<button class="cc-chip${(forced||st.scope)===k?' on':''}" data-scope="${k}" tabindex="-1" title="Ctrl+${i+1}" aria-pressed="${(forced||st.scope)===k}">${esc(l)}</button>`).join('');};
   const styleToggle=()=>`<button class="cc-style" data-style="${st.style==='ring'?'board':'ring'}" title="${st.style==='ring'?'Passa alla bacheca':'Passa all’anello'} (si ricorda la scelta)">${st.style==='ring'?I.board:I.ring}</button>`;
   const emptyHtml=()=>{const {text}=R.parseQuery(st.q);return `<div class="cc-empty"><b>Nessun risultato per «${esc(text)}»</b>Cambia «Dove cercare», oppure scrivi «? ${esc(text)}» per chiederlo a JARVIS.</div>`;};
   // Beta 0.47.5: web, JARVIS e Crea rispondono sempre, così «nessun risultato» non si vedeva mai.
@@ -214,6 +232,7 @@
     root.querySelector('#ccSlot').replaceWith(el);
     if(focused){el.focus({preventScroll:true});if(!first&&s0!==null){try{el.setSelectionRange(s0,s1,dir);}catch{}}}
     input().placeholder=placeholder();
+    if(root.querySelector('#'+optId(st.sel)))input().setAttribute('aria-activedescendant',optId(st.sel));else input().removeAttribute('aria-activedescendant');
     if(input().value!==st.q)input().value=st.q;
     const sc=root.querySelector('.cc-scroll');
     if(sc){sc.scrollTop=top;sc.querySelector('.sel')?.scrollIntoView({block:'nearest'});}
@@ -230,24 +249,25 @@
     const tiles=nowG&&!nowG.collapsed?`<div class="cc-lab">${I.now}${esc(nowG.title)}${st.q?'':' · '+esc(st.active)}</div>
       <div class="cc-tiles">${nowG.shown.map((x,i)=>{const k=indexOf('now',i);const p=st.previews.get(x.id);
         const shot=p?.image?`<img class="cc-shot" src="${esc(p.image)}" alt="">`:`<div class="cc-shot empty">${x.favicon?`<img src="${esc(x.favicon)}" alt="">`:I[KIND_ICON[x.kind]]||I.commands}</div>`;
-        return `<button class="cc-tile${k===st.sel?' sel':''}" data-i="${k}">${shot}<b>${esc(x.label)}</b><span>${esc(x.detail||'')}</span></button>`;}).join('')}</div>`:'';
+        return `<button class="cc-tile${k===st.sel?' sel':''}" data-i="${k}" tabindex="-1" ${optAttrs(k)}>${shot}<b>${esc(x.label)}</b><span>${esc(x.detail||'')}</span></button>`;}).join('')}</div>`:'';
     const cards=groups.filter(g=>g.id!=='now').map(g=>{
       let inner='';
       if(!g.collapsed){
         const rows=g.shown.map((x,i)=>row(x,indexOf(g.id,i),i===g.split));
         inner=g.id==='create'&&!st.q?`<div class="cc-grid">${rows.join('')}</div>`:rows.join('');
-        if(g.more)inner+=`<button class="cc-more" data-expand="${g.id}">Mostra tutti (${g.items.length})</button>`;
-        else if(st.expanded.has(g.id)&&g.items.length>5)inner+=`<button class="cc-more" data-expand="${g.id}">Mostra meno</button>`;
+        const mk=flat[st.sel]?.group===g.id?' <kbd>Ctrl+M</kbd>':'';
+        if(g.more)inner+=`<button class="cc-more" data-expand="${g.id}" tabindex="-1">Mostra tutti (${g.items.length})${mk}</button>`;
+        else if(st.expanded.has(g.id)&&g.items.length>5)inner+=`<button class="cc-more" data-expand="${g.id}" tabindex="-1">Mostra meno${mk}</button>`;
       }
-      return `<section class="cc-card${g.collapsed?' closed':''}${g.id==='jarvis'?' j':''}"><button class="cc-ch" data-toggle="${g.id}">${I[SEC_ICON[g.id]]}<b>${esc(g.title)}</b><span class="n">${g.items.length}</span>${g.prefix?`<kbd>${esc(g.prefix.trim())}</kbd>`:''}<span class="tog">${I.down}</span></button>${inner}</section>`;
+      return `<section class="cc-card${g.collapsed?' closed':''}${g.id==='jarvis'?' j':''}" role="group" aria-label="${esc(g.title)}"><button class="cc-ch" data-toggle="${g.id}" tabindex="-1" aria-expanded="${!g.collapsed}">${I[SEC_ICON[g.id]]}<b>${esc(g.title)}</b><span class="n">${g.items.length}</span>${g.prefix?`<kbd>${esc(g.prefix.trim())}</kbd>`:''}<span class="tog">${I.down}</span></button>${inner}</section>`;
     }).join('');
     const pv=st.hover&&st.hoverAt&&!NO_PREVIEW.has(st.hover.kind)&&!st.hover.dynamic?`<div class="cc-pop" style="left:${st.hoverAt.x}px;top:${st.hoverAt.y}px">${previewHtml(st.hover)}</div>`:'';
     return `<div class="cc-board"><div class="cc-top"><div class="cc-search">${I.search}<span id="ccSlot"></span><kbd>Esc</kbd></div><div class="cc-scopes">${scopeChips()}</div>${styleToggle()}</div>
-      <div class="cc-scroll">${noneLocalHtml()}${tiles}${cards?`<div class="cc-cards">${cards}</div>`:''}${!groups.length?emptyHtml():''}</div>
+      <div class="cc-scroll" id="ccList" role="listbox" aria-label="Risultati">${noneLocalHtml()}${tiles}${cards?`<div class="cc-cards">${cards}</div>`:''}${!groups.length?emptyHtml():''}</div>
       ${cur?actionBar(cur):''}</div>${pv}`;
   }
   function row(x,k,split){
-    return `${split?'<div class="cc-split">Altri workspace</div>':''}<div class="cc-r${k===st.sel?' sel':''}${x.off?' off':''}" data-i="${k}">${icon(x)}
+    return `${split?'<div class="cc-split">Altri workspace</div>':''}<div class="cc-r${k===st.sel?' sel':''}${x.off?' off':''}" data-i="${k}" ${optAttrs(k)}${x.off?' aria-disabled="true"':''}>${icon(x)}
       <div class="t"><b>${esc(x.label)}</b>${x.detail?`<span>${esc(x.detail)}</span>`:''}</div>
       ${x.ws&&x.ws!==st.active?`<span class="cc-ws" style="--w:${wsColor(x.ws)}" title="${esc(x.ws)}">${esc(x.ws)}</span>`:''}${x.keys?`<kbd>${esc(x.keys)}</kbd>`:''}${x.kind==='server'&&x.on?'<span class="cc-live">attivo</span>':''}</div>`;
   }
@@ -280,7 +300,7 @@
     const items=g&&!g.collapsed?g.shown:[];
     const i0=indexOf(curG,0);
     const fan=items.map((x,i)=>{const k=i0+i;const d=Math.abs(k-st.sel);
-      return `${i===g.split?'<div class="cc-split">Altri workspace</div>':''}<div class="cc-fi${k===st.sel?' sel':''}${x.off?' off':''}" data-i="${k}" style="transform:translateX(${Math.min(d,4)*-7}px)">${icon(x)}
+      return `${i===g.split?'<div class="cc-split">Altri workspace</div>':''}<div class="cc-fi${k===st.sel?' sel':''}${x.off?' off':''}" data-i="${k}" ${optAttrs(k)} style="transform:translateX(${Math.min(d,4)*-7}px)">${icon(x)}
         <div class="t"><b>${esc(x.label)}</b>${x.detail?`<span>${esc(x.detail)}</span>`:''}</div>${x.ws&&x.ws!==st.active?`<span class="cc-ws" style="--w:${wsColor(x.ws)}">${esc(x.ws)}</span>`:''}${x.keys?`<kbd>${esc(x.keys)}</kbd>`:''}</div>`;}).join('');
     const pvItem=st.hover||cur;
     const pv=pvItem&&!NO_PREVIEW.has(pvItem.kind)&&!pvItem.dynamic?`<div class="cc-rpv">${previewHtml(pvItem)}</div>`:'';
@@ -290,8 +310,8 @@
         <div class="cc-core" style="width:${cs}px;height:${cs}px"><div class="cc-rinp">${I.search}<span id="ccSlot"></span></div>
           <span class="t">${g?esc(g.title):'Nessun risultato'}</span><span class="w" style="--w:${wsColor(st.active)}">Prima: ${esc(st.active)}</span></div>
         </div><div class="cc-ractions" style="max-width:${Math.max(2*Rr+80,360)}px">${orbit}</div></div>
-      <div class="cc-fan"><h3>${g?I[SEC_ICON[g.id]]+esc(g.title):''}<kbd>←</kbd><kbd>→</kbd></h3><div class="cc-scroll">${noneLocalHtml()}${fan}
-        ${g&&g.more?`<button class="cc-more" data-expand="${g.id}">Mostra tutti (${g.items.length})</button>`:''}${!groups.length?emptyHtml():''}</div>${pv}</div></div>
+      <div class="cc-fan"><h3>${g?I[SEC_ICON[g.id]]+esc(g.title):''}<kbd>←</kbd><kbd>→</kbd></h3><div class="cc-scroll" id="ccList" role="listbox" aria-label="Risultati">${noneLocalHtml()}${fan}
+        ${g&&g.more?`<button class="cc-more" data-expand="${g.id}" tabindex="-1">Mostra tutti (${g.items.length}) <kbd>Ctrl+M</kbd></button>`:''}${!groups.length?emptyHtml():''}</div>${pv}</div></div>
       <div class="cc-foot cc-hint"><span><kbd>←</kbd><kbd>→</kbd> sezione</span><span><kbd>↑</kbd><kbd>↓</kbd> scegli</span><span><kbd>Tab</kbd> azioni</span><span><kbd>Invio</kbd> esegui</span><span><kbd>Esc</kbd> chiudi</span></div>`;
   }
 
@@ -335,7 +355,15 @@
     else if(e.key==='ArrowUp'&&e.altKey){e.preventDefault();stepSection(-1);}
     else if(e.key==='ArrowDown'){e.preventDefault();if(flat.length){st.sel=(st.sel+1)%flat.length;st.act=0;st.hover=null;render();}}
     else if(e.key==='ArrowUp'){e.preventDefault();if(flat.length){st.sel=(st.sel-1+flat.length)%flat.length;st.act=0;st.hover=null;render();}}
-    else if(e.key==='Tab'){e.preventDefault();st.act=(st.act+(e.shiftKey?-1:1)+n)%n;render();}
+    // Beta 0.47.6: tutto da tastiera anche fuori dalla casella. Ctrl+1…8 = «Dove cercare», Ctrl+M = mostra tutti/meno della sezione.
+    // (Alt+1…9 resta dei fast link; Ctrl+0 resta dello zoom.)
+    else if(e.ctrlKey&&!e.altKey&&!e.shiftKey&&/^[1-8]$/.test(e.key)&&R.SCOPES[+e.key-1]){
+      e.preventDefault();const [k,l]=R.SCOPES[+e.key-1];st.scope=k;const {forced,text}=R.parseQuery(st.q);if(forced)st.q=text;
+      st.sel=0;st.act=0;askSuggestions();render();announceCount('Dove cercare: '+l+' · ');}
+    else if(e.ctrlKey&&!e.altKey&&(e.key==='m'||e.key==='M')){
+      e.preventDefault();const id=flat[st.sel]?.group;const g=groups.find(g=>g.id===id);
+      if(g&&(g.more||st.expanded.has(id))){const was=st.expanded.has(id);was?st.expanded.delete(id):st.expanded.add(id);render();announce(was?'Mostra meno':`${g.items.length} in ${g.title}`);}}
+    else if(e.key==='Tab'){e.preventDefault();st.act=(st.act+(e.shiftKey?-1:1)+n)%n;render();if(x)announce('Azione: '+((x.actions||[])[st.act]||''));}
     else if(st.style==='ring'&&(e.key==='ArrowRight'&&caretEnd||e.key==='ArrowLeft'&&(caretStart||!st.q))){e.preventDefault();stepSection(e.key==='ArrowRight'?1:-1);}
     else if(st.style==='board'&&e.key==='ArrowRight'&&caretEnd&&st.act<n-1){e.preventDefault();st.act++;render();}
     else if(st.style==='board'&&e.key==='ArrowLeft'&&st.act>0){e.preventDefault();st.act--;render();}
