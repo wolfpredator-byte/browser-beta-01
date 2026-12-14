@@ -36,6 +36,11 @@
 .cc-more{margin:2px 10px 6px;font:inherit;font-size:11.5px;color:var(--v-accent);background:none;border:0;cursor:pointer;padding:0}
 .cc-more:hover{text-decoration:underline}
 .cc-empty{padding:30px 20px;text-align:center;color:var(--cc-muted)}
+/* Beta 0.47.5: «Niente in VARCO per …», sopra i ripieghi (web, JARVIS, crea). Un messaggio, non una card. */
+.cc-none{display:flex;flex-direction:column;gap:2px;padding:4px 6px 14px;color:var(--cc-muted);font-size:12.5px}
+.cc-none b{color:var(--cc-fg);font-weight:600;font-size:14px}
+.cc-core .w{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--cc-muted)}
+.cc-core .w::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--w)}
 .cc-empty b{display:block;color:var(--cc-fg);font-size:14px;margin-bottom:4px}
 .off{opacity:.55}
 .cc-hint{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:11px;color:var(--cc-faint);align-items:center}

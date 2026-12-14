@@ -187,6 +187,15 @@
   const scopeChips=()=>{const {forced}=R.parseQuery(st.q);return R.SCOPES.map(([k,l])=>`<button class="cc-chip${(forced||st.scope)===k?' on':''}" data-scope="${k}">${esc(l)}</button>`).join('');};
   const styleToggle=()=>`<button class="cc-style" data-style="${st.style==='ring'?'board':'ring'}" title="${st.style==='ring'?'Passa alla bacheca':'Passa all’anello'} (si ricorda la scelta)">${st.style==='ring'?I.board:I.ring}</button>`;
   const emptyHtml=()=>{const {text}=R.parseQuery(st.q);return `<div class="cc-empty"><b>Nessun risultato per «${esc(text)}»</b>Cambia «Dove cercare», oppure scrivi «? ${esc(text)}» per chiederlo a JARVIS.</div>`;};
+  // Beta 0.47.5: web, JARVIS e Crea rispondono sempre, così «nessun risultato» non si vedeva mai.
+  // Se in VARCO (schede, progetti, fast link, comandi) non c'è niente, lo diciamo prima dei ripieghi.
+  const ELSEWHERE=['web','jarvis','create'];
+  const noneLocalHtml=()=>{
+    const {text,forced}=R.parseQuery(st.q);
+    if(!text||ELSEWHERE.includes(forced)||ELSEWHERE.includes(st.scope)||!groups.length)return '';
+    if(groups.some(g=>g.items.some(x=>!x.dynamic)))return '';
+    return `<div class="cc-none" role="status"><b>Niente in VARCO per «${esc(text)}»</b><span>Nessuna scheda, progetto, fast link o comando. Puoi cercarlo sul web, chiederlo a JARVIS o crearlo.</span></div>`;
+  };
 
   function render(first=false){
     if(!st.open)return;
@@ -234,7 +243,7 @@
     }).join('');
     const pv=st.hover&&st.hoverAt&&!NO_PREVIEW.has(st.hover.kind)&&!st.hover.dynamic?`<div class="cc-pop" style="left:${st.hoverAt.x}px;top:${st.hoverAt.y}px">${previewHtml(st.hover)}</div>`:'';
     return `<div class="cc-board"><div class="cc-top"><div class="cc-search">${I.search}<span id="ccSlot"></span><kbd>Esc</kbd></div><div class="cc-scopes">${scopeChips()}</div>${styleToggle()}</div>
-      <div class="cc-scroll">${tiles}${cards?`<div class="cc-cards">${cards}</div>`:''}${!groups.length?emptyHtml():''}</div>
+      <div class="cc-scroll">${noneLocalHtml()}${tiles}${cards?`<div class="cc-cards">${cards}</div>`:''}${!groups.length?emptyHtml():''}</div>
       ${cur?actionBar(cur):''}</div>${pv}`;
   }
   function row(x,k,split){
@@ -278,10 +287,10 @@
     const cs=(RI-8)*2;
     return `<div class="cc-ringwrap"><div class="cc-scopes floating">${scopeChips()}${styleToggle()}</div>
       <div class="cc-ringcol"><div class="cc-ring" style="width:${2*Rr}px;height:${2*Rr}px"><svg viewBox="0 0 ${2*Rr} ${2*Rr}" width="${2*Rr}" height="${2*Rr}">${segs}${arc}</svg>${labs}
-        <div class="cc-core" style="width:${cs}px;height:${cs}px"><span class="k">Command center</span><div class="cc-rinp">${I.search}<span id="ccSlot"></span></div>
-          <span class="t">${g?esc(g.title):'Nessun risultato'}</span><span class="k">${esc(st.active)} prima</span></div>
+        <div class="cc-core" style="width:${cs}px;height:${cs}px"><div class="cc-rinp">${I.search}<span id="ccSlot"></span></div>
+          <span class="t">${g?esc(g.title):'Nessun risultato'}</span><span class="w" style="--w:${wsColor(st.active)}">Prima: ${esc(st.active)}</span></div>
         </div><div class="cc-ractions" style="max-width:${Math.max(2*Rr+80,360)}px">${orbit}</div></div>
-      <div class="cc-fan"><h3>${g?I[SEC_ICON[g.id]]+esc(g.title):''}<kbd>←</kbd><kbd>→</kbd></h3><div class="cc-scroll">${fan}
+      <div class="cc-fan"><h3>${g?I[SEC_ICON[g.id]]+esc(g.title):''}<kbd>←</kbd><kbd>→</kbd></h3><div class="cc-scroll">${noneLocalHtml()}${fan}
         ${g&&g.more?`<button class="cc-more" data-expand="${g.id}">Mostra tutti (${g.items.length})</button>`:''}${!groups.length?emptyHtml():''}</div>${pv}</div></div>
       <div class="cc-foot cc-hint"><span><kbd>←</kbd><kbd>→</kbd> sezione</span><span><kbd>↑</kbd><kbd>↓</kbd> scegli</span><span><kbd>Tab</kbd> azioni</span><span><kbd>Invio</kbd> esegui</span><span><kbd>Esc</kbd> chiudi</span></div>`;
   }

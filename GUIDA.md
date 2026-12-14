@@ -4,6 +4,29 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.47.5 — Command center e launcher dicono le cose come stanno
+
+Installer PC: `dist\VARCO Setup 0.47.5.exe`. Seconda parte delle correzioni della critica di design: stati e testi.
+
+### Cosa cambia
+- **«Niente in VARCO per …» (F5).** Prima web, JARVIS e Crea riempivano sempre il command center, così non capivi mai che in VARCO non c'era niente. Ora, se nessuna scheda, progetto, fast link o comando corrisponde, una riga lo dice in cima; sotto restano le proposte (cerca sul web, chiedi a JARVIS, crea). Vale per la bacheca e per l'anello. Non compare se stai già cercando sul web o in JARVIS.
+- **Il launcher cerca anche tra le schede di VARCO (F9).** Prima scriveva «né in VARCO» senza guardarle. Ora le schede aperte compaiono nei risultati come «Scheda di VARCO», e Invio ci porta. Il messaggio «Niente per …» elenca dove ha cercato davvero (fast link, app, schede di VARCO) ed è un testo semplice, non più un riquadro che sembra un risultato.
+- **La scorciatoia del launcher nel command center è quella vera (F10).** Prima diceva sempre Ctrl+Alt+Spazio, anche quando VARCO era passato ad Alt+Shift+Spazio perché la prima era occupata. Se il launcher è spento, non ne mostra nessuna.
+- **Anello più chiaro (F13).** Nel nucleo non c'è più «COMMAND CENTER» né «PERSONALE PRIMA»: ora c'è «Prima: Personale» con il pallino del colore del workspace.
+- **Nucleo del launcher (F14).** Senza programmi in primo piano mostra solo «Generale» (prima la frase era tagliata a metà).
+
+### Test da fare
+- [ ] **T413**: F1, scrivi qualcosa che non esiste (es. «qqzxwv»). In cima c'è «Niente in VARCO per «qqzxwv»», sotto Web, JARVIS e Crea. Con il prefisso «g » (web) la riga non c'è.
+- [ ] **T414**: con una scheda aperta (es. example.com), apri il launcher e scrivi «exa». La scheda compare come «Scheda di VARCO»; Invio ti porta lì.
+- [ ] **T415**: F1, scrivi «launcher». Accanto a «Apri il launcher» c'è la tua scorciatoia vera, la stessa che il launcher mostra in alto.
+- [ ] **T416**: F1 in stile anello. Nel nucleo c'è «Prima: Personale» con il pallino colorato.
+
+**Stato:**
+- Provato in VARCO con un profilo di prova: command center (bacheca e anello) e launcher, con le ricerche «qqzxwv», «exa» e «launcher».
+- **Non provati:** Invio su una scheda trovata dal launcher (T414) e l'installer.
+
+---
+
 ## Beta 0.47.4 — Command center rifinito
 
 Installer PC: `dist\VARCO Setup 0.47.4.exe`. Prima parte delle correzioni della critica di design di barra, launcher e command center (`.impeccable/critique/`).

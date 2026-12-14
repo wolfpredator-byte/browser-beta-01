@@ -84,6 +84,8 @@ code{font:12px "Cascadia Mono",Consolas,monospace;color:var(--ink)}
 .item.sug{border-style:dashed}
 .tag{font-size:10.5px;padding:2px 7px;border-radius:999px;color:var(--mc);background:color-mix(in srgb,var(--mc) 14%,transparent);white-space:nowrap}.tag.warn{color:#ff8b8b;background:rgba(255,107,107,.12)}
 .none{padding:12px;border-radius:var(--radius);background:var(--surface);display:grid;gap:3px;color:var(--mut);font-size:12.5px}.none b{color:var(--ink)}
+/* Beta 0.47.5: «Niente per …» è un messaggio, non un risultato: senza riquadro. */
+.none.plain{background:none;padding:6px 12px 10px}
 .prof{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:calc(var(--radius) + 2px);background:var(--surface);backdrop-filter:blur(var(--blur));border:1px solid color-mix(in srgb,var(--mc) 40%,transparent)}
 .prof .pi{width:38px;height:38px;flex:none;border-radius:11px;display:grid;place-items:center;color:var(--mc);background:color-mix(in srgb,var(--mc) 16%,transparent)}
 .prof div{flex:1;display:grid;min-width:0}.prof b{font-size:14px}.prof div span{font-size:11.5px;color:var(--mut)}

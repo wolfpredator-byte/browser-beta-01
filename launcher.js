@@ -60,9 +60,12 @@ function fastLists(){
   }
   if(q){
     const list=R.match(D.pool,q,8);
+    // Beta 0.47.4→0.47.5: anche le schede aperte in VARCO (prima il launcher diceva «né in VARCO» senza guardarle).
+    const tabs=D.cc.available?R.match(D.cc.sections.filter(c=>c.id==='now'||c.id==='tabs').flatMap(c=>c.items).filter(x=>x.kind==='tab')
+      .map(x=>({...x,from:'Scheda di VARCO',varco:true})),q,4):[];
     const dyn=[{type:'search',title:`Cerca «${q}» sul web`,sub:'In una nuova scheda di VARCO',dyn:'search'},
       {type:'jarvis',title:`Chiedi a JARVIS: «${q}»`,sub:'La risposta arriva come notifica',dyn:'ask'}];
-    return {fan:[{title:'Risultati',items:[...list,...dyn],none:!list.length}]};
+    return {fan:[{title:'Risultati',items:[...list,...tabs,...dyn],none:!list.length&&!tabs.length}]};
   }
   const fan=[];
   if(!has()){if(D.suggest.length)fan.push({title:'Suggeriti per '+fg().app,note:'pronti per il profilo',items:D.suggest.map(x=>({...x,suggest:true}))});}
@@ -105,6 +108,7 @@ function actions(x){
     if(x.dyn)return [{label:x.dyn==='search'?'Cerca':x.dyn==='ask'?'Chiedi':'Aggiungi la nota',run:()=>invoke('dyn',{type:x.dyn,text:s.q})}];
     return (x.actions||[]).map((label,i)=>({label,run:()=>invoke('cc',{id:x.id,action:i})}));
   }
+  if(x.varco)return (x.actions||[]).map((label,i)=>({label,run:()=>invoke('cc',{id:x.id,action:i})}));
   if(x.dyn)return [{label:x.dyn==='search'?'Cerca':'Chiedi a JARVIS',run:()=>invoke('dyn',{type:x.dyn,text:s.q})}];
   if(x.type==='browse')return [{label:x.kind==='folder'?'Scegli la cartella…':'Scegli il file…',run:()=>invoke('browse',{kind:x.kind,slot:s.edit?s.edit.slot:-1}).then(afterPut)}];
   if(s.edit)return [{label:`Metti nel ${slotName(s.edit.slot)}`,run:()=>invoke('put',{slot:s.edit.slot,id:x.id}).then(afterPut)}];
@@ -238,7 +242,7 @@ function coreInner(cs){
   else if(!fast&&!D.cc.available)body=`<span class="who">VARCO non ha finestre aperte</span>`;
   else if(s.edit){const x=slots()[s.edit.slot];body=`<span class="who">${slotName(s.edit.slot).replace(/^p/,'P')} · ${x?esc(x.title):'libero'}</span>`;}
   else if(cur&&!s.q){body=`${cs>=210?`<span class="cur-ic">${icon(cur,true)}</span>`:''}<b class="cur">${esc(cur.title)}</b><span class="who">${esc(cur.type==='free'?'Invio per scegliere cosa metterci':cur.sub||'')}</span>`;}
-  else body=`<span class="who">${fast?(f.key==='*'?'Generale · nessun programma in primo piano':esc(f.app)+' · profilo'):'Sezione · '+esc(D.cc.sections[s.sec].t)}</span>`;
+  else body=`<span class="who">${fast?(f.key==='*'?'Generale':esc(f.app)+' · profilo'):'Sezione · '+esc(D.cc.sections[s.sec].t)}</span>`;
   return head+`<div class="core-body">${body}</div>`;
 }
 function fan(){
@@ -254,7 +258,7 @@ function fan(){
   else if(s.mode==='fast'&&!s.q)head=`<div class="prof">${pi}<div><b>${esc(f.app)}</b><span>${f.key==='*'?'Nessun programma in primo piano: fast link generali':has()?'In primo piano · '+slots().filter(Boolean).length+' fast link sull’anello':'In primo piano · ancora senza profilo'}</span></div>${has()?`<button class="pbtn" data-edit title="F2">${I.edit}Modifica</button>`:`<button class="pbtn solid" data-create>${I.plus}Crea il profilo</button>`}</div>`;
   else if(s.mode==='cc'&&!D.cc.available)head=`<div class="offline"><b>Il Command center lavora sulle finestre di VARCO</b><span>Apri VARCO e ritrovi qui schede, progetti, comandi e JARVIS.</span><button data-varco>Apri VARCO</button></div>`;
   head=mediaBlock+head;
-  const body=groups.map(g=>`<div class="lab">${g.icon?I[g.icon]:''}${esc(g.title)}${g.note?` <i>· ${esc(g.note)}</i>`:''}</div>${g.none?`<div class="none"><b>Niente per «${esc(s.q.trim())}»</b><span>${s.mode==='fast'?'Né nei profili, né in VARCO, né tra le app.':'In nessuna sezione di VARCO.'} Puoi cercarlo sul web o chiederlo a JARVIS.</span></div>`:''}${g.hint?`<div class="none"><span>${esc(g.hint)}</span></div>`:''}
+  const body=groups.map(g=>`<div class="lab">${g.icon?I[g.icon]:''}${esc(g.title)}${g.note?` <i>· ${esc(g.note)}</i>`:''}</div>${g.none?`<div class="none plain"><b>Niente per «${esc(s.q.trim())}»</b><span>${s.mode==='fast'?'Né nei fast link, né tra le app, né nelle schede di VARCO.':'In nessuna sezione di VARCO.'} Puoi cercarlo sul web o chiederlo a JARVIS.</span></div>`:''}${g.hint?`<div class="none"><span>${esc(g.hint)}</span></div>`:''}
     ${g.items.map(x=>{const i=k++;return `<div class="item${i===s.sel?' sel':''}${x.suggest?' sug':''}${x.off?' off':''}" data-i="${i}" role="option" aria-selected="${i===s.sel}">${icon(x)}<div class="t"><b class="${x.broken?'bad-t':''}">${esc(x.title)}</b><span>${esc(x.reason||(x.from&&s.q?x.from+' · '+x.sub:x.sub))}</span></div>${x.suggest?'<span class="tag">Suggerito</span>':''}${x.confirm?'<span class="tag warn">eseguibile</span>':''}${x.keys?`<kbd>${esc(x.keys)}</kbd>`:''}</div>`;}).join('')}
     ${s.edit&&!g.items.length?'<div class="none"><span>Niente da aggiungere: scrivi per cercare tra siti, app, file e progetti.</span></div>':''}`).join('');
   return `<div class="fan" role="listbox" aria-label="Risultati">${head}${body}</div>`;
