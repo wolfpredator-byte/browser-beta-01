@@ -132,3 +132,22 @@ test('risorse di uBlock: solo un JSON vero con gli scriptlet (Beta 0.46.3)',()=>
   assert.strictEqual(R.validResources('{"a":1}'),false);
   assert.strictEqual(R.validResources('{'+'x'.repeat(20000)),false);
 });
+
+test('liste dal CDN di Ghostery, ultima versione, controllo ogni giorno (Beta 0.46.4)',()=>{
+  const files=R.SOURCES.map(s=>s.file);
+  assert.strictEqual(new Set(files).size,files.length,'nessun file doppio');
+  assert.ok(R.SOURCES.some(s=>s.cdn==='ublock-quick-fixes'),'le correzioni per YouTube ci sono');
+  assert.ok(R.SOURCES.some(s=>s.cdn==='ublock-filters-2026'),'anche le liste di uBlock nuove');
+  for(const l of R.LISTS)assert.ok(files.some(f=>R.listCategory(f)===l.id),'ogni tipo ha almeno una lista: '+l.id);
+  assert.strictEqual(R.listCategory('ublock-origin/quick-fixes.txt'),'fix');
+  const rev='a'.repeat(64);
+  assert.strictEqual(R.latestUrl('easylist',{revisions:['b'.repeat(64),rev]}),R.CDN_BASE+'easylist/'+rev+'/list.txt');
+  assert.strictEqual(R.latestUrl('easylist',{revisions:[]}),null);
+  assert.strictEqual(R.latestUrl('easylist',{revisions:['../../x']}),null);
+  assert.strictEqual(R.latestUrl('../x',{revisions:[rev]}),null);
+  assert.strictEqual(R.latestUrl('easylist',null),null);
+  const now=Date.now();
+  assert.strictEqual(R.needsUpdate(0,now),true);
+  assert.strictEqual(R.needsUpdate(now-3600000,now),false);
+  assert.strictEqual(R.needsUpdate(now-25*3600000,now),true);
+});

@@ -4,6 +4,51 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide fi
 
 ---
 
+## Beta 0.46.4 — Correzione: YouTube fermava il video dopo circa 45 secondi
+
+Installer PC: `dist\VARCO Setup 0.46.4.exe` (con la firma VMP).
+
+### Cosa cambia
+- **Il video di YouTube si fermava dopo circa 45 secondi con «Si è verificato un problema. Aggiorna o riprova più tardi»**, a ogni ricarica, anche con il blocco degli annunci spento.
+  - **Causa vera (misurata):**
+    - a chi si presenta come Chrome, YouTube chiede la prova di essere un Chrome autentico: è la verifica anti-bot (BotGuard) del suo streaming;
+    - dalla 0.37.2 VARCO si presenta come Chrome, ma il suo motore (Electron) non supera quella verifica;
+    - lo streaming manda circa 45 secondi di video in stato «verifica in attesa», poi passa a «verifica obbligatoria» e smette di mandare video; il player mostra l'errore.
+  - **Come l'ho trovato:** ho letto lo stato della protezione dentro lo streaming di YouTube.
+    - Chrome vero, stessa connessione: «superata» dall'inizio, il video va.
+    - VARCO: «in attesa», poi «obbligatoria», e il video si ferma.
+    - Un'app di prova con lo stesso motore: 3 volte su 3 il video va con l'identità di Electron, 3 volte su 3 si ferma con quella di Chrome.
+  - **Correzione:**
+    - solo su YouTube (pagine, video e verifica) VARCO si presenta con la sua identità vera di Electron. Così YouTube non chiede la verifica da Chrome;
+    - gli altri siti e il login Google restano come prima.
+  - Il blocco degli annunci non c'entrava: lo stesso errore compariva anche con il blocco spento.
+- **Le liste del blocco erano ferme ad agosto.**
+  - VARCO le scaricava dalla copia nel progetto della libreria (Ghostery), che non viene più aggiornata da agosto. Le regole contro gli annunci di YouTube cambiano quasi ogni giorno, e quelle di VARCO avevano 4 mesi: per questo gli annunci erano tornati.
+  - **Correzione:**
+    - ora le liste arrivano dal servizio di aggiornamento di Ghostery, aggiornato ogni giorno da uBlock ed EasyList;
+    - ci sono anche le liste nuove di uBlock del 2025 e del 2026;
+    - le liste si controllano **ogni giorno** (prima ogni 7) e anche mentre VARCO resta aperto. Dopo un aggiornamento scartato si riprova dopo 3 ore;
+    - al primo avvio le liste vecchie si sostituiscono da sole, sempre con la solita verifica prima di usarle.
+- Vale in tutti i workspace, compresi quelli con account separati.
+
+### Test da fare
+- [ ] **T394** — Dopo l'installazione aspetta un minuto: VARCO scarica le liste nuove. Nello scudo, «Liste» mostra la data di oggi.
+- [ ] **T395** — Nel workspace con account separati apri un video di YouTube e guardalo per almeno 2 minuti: niente pubblicità e niente «Si è verificato un problema». **📸**
+- [ ] **T396** — Lo stesso nel workspace normale, con il tuo account.
+- [ ] **T397** — Su un altro sito (per esempio Gmail o un sito qualsiasi) e sul login Google tutto funziona come prima.
+- [ ] **T398** — Video di YouTube incorporato in un altro sito: annota se va o se si ferma (vedi «Da sapere»).
+
+**Stato:**
+- 294 test superati.
+- **Provato in VARCO** con un profilo di prova, senza account, blocco acceso con le liste nuove: 3 video su 3 oltre il minuto, stato «verifica superata», niente pubblicità. Prima della correzione: tutti fermi a circa 45 secondi.
+- **Provato sul tuo profilo**, nel workspace con account separati e con l'account collegato: 2 video su 2 oltre i 64 secondi, stato «verifica superata», niente pubblicità. Le liste nuove sono arrivate da sole all'avvio.
+- **Da sapere:**
+  - È una regola di YouTube non documentata: può cambiare ancora.
+  - Un video di YouTube incorporato in un altro sito usa l'identità di quel sito, cioè quella di Chrome. Quindi lì può ancora fermarsi.
+  - La soluzione definitiva è un motore più recente (Electron 45 al posto del 39, che non è più supportato): è un aggiornamento grande, da fare in una versione a parte.
+
+---
+
 ## Beta 0.46.3 — Correzione: gli annunci di YouTube non venivano tolti
 
 Installer PC: `dist\VARCO Setup 0.46.3.exe` (con la firma VMP).

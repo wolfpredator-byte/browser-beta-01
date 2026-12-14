@@ -1221,7 +1221,7 @@ function addButton(parent,label,fn,cls=''){const b=document.createElement('butto
    const day=t=>t?new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'long'}):'—';
    const ok=a.state==='ready',err=a.state==='error';
    const title=!a.enabled?'Blocco spento su tutti i siti':a.updating?'Controllo le liste…':err?'Liste non disponibili':a.state==='loading'?'Preparo le liste…':`Liste del ${day(a.updatedAt)}, verificate`;
-   const sub=!a.enabled?'':a.autoUpdate?(a.nextCheck?`Prossimo controllo il ${day(a.nextCheck)} · automatico`:'Automatico ogni 7 giorni'):'Solo quando premi «Aggiorna ora»';
+   const sub=!a.enabled?'':a.autoUpdate?(a.nextCheck?`Prossimo controllo il ${day(a.nextCheck)} · automatico`:'Automatico ogni giorno'):'Solo quando premi «Aggiorna ora»';
    const upd=el('div',{className:'ab-upd'},el('span',{className:'ab-dot'+(err?' bad':ok?'':' wait')}),
      el('div',{className:'t'},el('strong',{textContent:title}),el('span',{className:'panel-hint',textContent:sub})));
    if(a.enabled){const b=el('button',{type:'button',textContent:a.updating?'Controllo…':'Aggiorna ora',disabled:!!a.updating});
@@ -1230,7 +1230,7 @@ function addButton(parent,label,fn,cls=''){const b=document.createElement('butto
    const out=[section('Blocco di pubblicità e tracker',
      checkRow('Blocca pubblicità e tracker',a.enabled,enabled=>act('setAdblockEnabled',{enabled})),
      upd,...check,
-     checkRow('Aggiorna da solo ogni 7 giorni',a.autoUpdate,enabled=>act('adblockSetAutoUpdate',{enabled})),
+     checkRow('Aggiorna da solo ogni giorno',a.autoUpdate,enabled=>act('adblockSetAutoUpdate',{enabled})),
      hintEl('Ogni aggiornamento viene controllato prima di usarlo: si scarica solo dagli indirizzi delle liste, ogni lista deve leggersi senza errori e nessun tipo deve perdere più di metà delle regole. Le liste di prima restano come scorta.'),
      ...(a.canRollback?[projectButtons([`Torna alle liste del ${day(a.prevDate)}`,()=>settingsAction('adblockRollback','Tornato alle liste di prima.')])]:[]))];
    out.push(section('Liste di blocco',
