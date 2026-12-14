@@ -11,7 +11,7 @@ const {spawnSync}=require('child_process');
 
 const root=path.join(__dirname,'..');
 /** Cartelle con codice di VARCO (la radice solo al primo livello). */
-const DIRS=['.','lib','setup','scripts','viewer'];
+const DIRS=['.','lib','setup','scripts','viewer','ui'];
 /** Cartelle e file da saltare: librerie copiate, build, Android, prototipi. */
 const SKIP=/(^|[\\/])(node_modules|dist|vendor|assets)([\\/]|$)/;
 const EXT=/\.(c?js|mjs)$/;

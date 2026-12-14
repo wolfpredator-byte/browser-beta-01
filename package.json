@@ -1,6 +1,6 @@
 {
   "name": "personal-workspace-browser",
-  "version": "0.47.2",
+  "version": "0.47.3",
   "private": true,
   "description": "VARCO — your space, beyond the web",
   "main": "main.cjs",
@@ -40,6 +40,7 @@
       "preload.cjs",
       "page-preload.cjs",
       "renderer.js",
+      "ui/*.js",
       "palette-rules.js",
       "command-center-rules.js",
       "command-center.js",

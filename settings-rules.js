@@ -6,7 +6,7 @@
  * alla cornice (<script>) sia ai test di Node (module.exports): niente DOM né Electron.
  */
 (function(root){
-  /** Categorie nell'ordine della panoramica; `sections` sono i titoli delle sezioni di renderer.js. */
+  /** Categorie nell'ordine della panoramica; `sections` sono i titoli delle sezioni di ui/settings.js. */
   const CATEGORIES=[
     {id:'aspetto',title:'Aspetto',icon:'logo',sections:['Disposizione','Preset','Tema e colori','I miei preset','Sfondo','Interfaccia','Home']},
     {id:'navigazione',title:'Ricerca e navigazione',icon:'search',sections:['Ricerca','Scorciatoie di ricerca','Stili dei siti']},

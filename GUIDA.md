@@ -4,6 +4,48 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.47.3 — La cornice divisa in parti
+
+Installer PC: `dist\VARCO Setup 0.47.3.exe`. Per chi usa VARCO non cambia niente: è un riordino del codice.
+
+### Cosa cambia
+- **`renderer.js` passa da 3.200 righe a 100, divise in 11 file.** Le altre parti sono nella cartella `ui/`, una per area:
+
+| File | Cosa contiene |
+|---|---|
+| `base.js` | stato e comandi |
+| `work.js` | giochi, progetto, JARVIS |
+| `home.js` | Home |
+| `settings.js` | sito, blocco annunci, Impostazioni |
+| `appearance.js` | aspetto |
+| `panels.js` | file, note, notifiche, cronologia, download |
+| `tabs.js` | schede, compatta, pannelli web |
+| `frame.js` | vista divisa e disegno della cornice |
+| `screenshot.js` | screenshot e anteprima dei link |
+| `address.js` | barra degli indirizzi, ricerca, zoom |
+
+  La parte più lunga ha circa 560 righe.
+- **Il codice è lo stesso, spostato.** Sono script normali che condividono le stesse variabili, e `index.html` li carica nell'ordine di prima.
+  - Uno script ha verificato che, rimettendo insieme le parti, si ottiene esattamente il file originale.
+  - Un analizzatore del codice (acorn) ha controllato che nessuna funzione venga usata al caricamento prima che la sua parte sia stata letta.
+- **L'unica cosa spostata davvero:** l'iscrizione agli aggiornamenti dello stato e ai messaggi della cornice ora sta in fondo a `renderer.js`, quando tutte le parti sono caricate.
+- `npm run check` controlla anche `ui/`, e l'installer include la cartella.
+
+### Test da fare
+- [ ] **T409** — Un giro veloce: schede, pannello laterale (preferiti, note, file, cronologia), Impostazioni, barra degli indirizzi con i suggerimenti, Ctrl+F, screenshot, vista divisa. Tutto come prima.
+
+**Stato:**
+- 293 test superati, 162 file controllati.
+- **Provato in VARCO** con un profilo di prova, con lo stesso test sulla versione divisa e su quella di prima:
+  - 21 funzioni della cornice presenti;
+  - stato ricevuto, con 19 schede;
+  - 10 pannelli laterali che si aprono con il titolo giusto;
+  - le Impostazioni, il gestore delle schede, i download, i suggerimenti e la Home.
+  - Risultati identici nelle due versioni, nessun errore nella console.
+- **Non provati:** screenshot e vista divisa con il mouse (T409), e l'installer.
+
+---
+
 ## Beta 0.47.2 — Cifratura dei segreti aggiornata per Electron 45
 
 Installer PC: `dist\VARCO Setup 0.47.2.exe`.
