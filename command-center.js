@@ -5,7 +5,7 @@
  * Progetto: design/BRIEF-command-center-unico.md. Prima c'erano due forme (bacheca e anello, dalla 0.38).
  *
  * Il pannello non sa in che finestra sta: parla solo con `host`, così lo stesso file serve alla cornice
- * (renderer.js) e, dalla 0.48.1, al launcher.
+ * (renderer.js) e, dalla 0.48.1, al launcher (launcher.js), che lo apre sopra desktop e giochi.
  *   host = {action(id,i), dynamic(args), preview(id), suggest(text), panel(name), close()}
  * Sezioni e ordine: command-center-rules.js. Risultati, azioni e anteprime: lib/command-center.cjs.
  * Il testo di pagine e titoli è sempre trattato come testo (esc).
@@ -47,9 +47,7 @@
       this.root=root;this.host=host;this.isOpen=false;
       scrim.addEventListener('mousedown',e=>{
         if(!this.isOpen||e.target.closest?.('.cc-p'))return;
-        // Chiuso per sbaglio con un clic fuori? Riaprendo entro 15 secondi ritrovi il testo.
-        if(this.q)this.lost={q:this.q,scope:this.scope,at:Date.now()};
-        this.close();
+        this.dismiss();
       });
       // Un puntatore fermo non sceglie: conta dopo 4 px di movimento.
       scrim.addEventListener('mousemove',e=>{
@@ -61,17 +59,18 @@
     get cur(){return this.flat[this.sel]?.item||null;}
     $(q){return this.root.querySelector(q);}
     $$(q){return this.root.querySelectorAll(q);}
-    wsDot(name){return `<i style="--w:${this.ctx.colors[name]||'rgba(var(--v-ink-rgb),.45)'}"></i>${esc(name)}`;}
+    wsDot(name,before=''){return `<i style="--w:${this.ctx.colors[name]||'rgba(var(--v-ink-rgb),.45)'}"></i>${before}${esc(name)}`;}
 
-    /** @param {{items,active,notesWorkspace,engine,jarvis,workspaces}} data - da lib/command-center.cjs, snapshot(). */
+    /** outside: aperto dal launcher, quindi dice in quale workspace di VARCO lavora.
+     *  @param {{items,outside,active,notesWorkspace,engine,jarvis,workspaces}} data - da lib/command-center.cjs, snapshot(). */
     open(data){
       this.ctx={...data,items:data.items||[],active:data.active||'',engine:data.engine||'Google',colors:Object.fromEntries((data.workspaces||[]).map(w=>[w.name,w.color]))};
       const back=this.lost&&Date.now()-this.lost.at<LOST_MS?this.lost:null;this.lost=null;
       Object.assign(this,{isOpen:true,q:back?.q||'',scope:back?.scope||'all',sel:0,act:0,form:false,busy:false,error:'',expanded:new Set(),live:false,m0:null,
         previews:new Map(),sugg:{text:'',list:[]},turn:(this.turn||0)+1});
-      this.root.innerHTML=`<section class="cc-p" role="dialog" aria-modal="true" aria-label="Command center">
+      this.root.innerHTML=`<section class="cc-p" role="dialog" aria-modal="true" aria-label="Command center" tabindex="-1">
         <div class="cc-search">${I.search}<input class="cc-input" role="combobox" aria-expanded="true" aria-controls="ccList" aria-autocomplete="list" aria-label="Cerca, apri o crea" placeholder="Cerca, apri o crea…" autocomplete="off" spellcheck="false">
-          <span class="cc-ws">${this.wsDot(this.ctx.active)}</span><kbd>Esc</kbd></div>
+          <span class="cc-ws">${this.wsDot(this.ctx.active,data.outside?'in ':'')}</span><kbd>Esc</kbd></div>
         <div class="cc-scopes" role="group" aria-label="Dove cercare">${R.SCOPES.map(([id,t],i)=>{
           const p=R.SECTIONS.find(s=>s.id===id)?.prefix?.trim();
           return `<button type="button" tabindex="-1" data-scope="${id}" title="Ctrl+${i+1}${p?` · oppure scrivi ${esc(p)}${id==='web'?' e uno spazio':''}`:''}">${esc(t)}</button>`;}).join('')}</div>
@@ -84,6 +83,12 @@
       this.$$('[data-scope]').forEach(b=>{b.onmousedown=e=>e.preventDefault();b.onclick=()=>this.setScope(b.dataset.scope);});
       this.reset();
       this.in.focus();if(back)this.in.select();
+    }
+    /** Chiuso senza volerlo (clic fuori, altra finestra): riaprendo entro 15 secondi ritrovi il testo. */
+    dismiss(){
+      if(!this.isOpen)return Promise.resolve();
+      if(this.q)this.lost={q:this.q,scope:this.scope,at:Date.now()};
+      return this.close();
     }
     close(){
       if(!this.isOpen)return Promise.resolve();
@@ -317,6 +322,8 @@
     key(e){
       const n=this.flat.length,stop=()=>{e.preventDefault();e.stopPropagation();};
       if(this.busy){stop();return;}
+      // Dopo un clic nell'anteprima il fuoco è sul pannello: quello che scrivi va comunque nella ricerca.
+      if(e.target!==this.in&&!e.ctrlKey&&!e.altKey&&!e.metaKey&&(e.key.length===1||e.key==='Backspace'))this.in.focus();
       if(e.ctrlKey&&!e.altKey&&!e.shiftKey&&/^[1-8]$/.test(e.key)){stop();this.setScope(R.SCOPES[+e.key-1][0]);}
       else if(e.ctrlKey&&!e.altKey&&e.key.toLowerCase()==='m'){stop();const g=this.groups.find(g=>g.id===this.flat[this.sel]?.group);if(g&&(g.more||this.expanded.has(g.id)))this.more(g.id);}
       else if(e.key==='ArrowDown'||e.key==='ArrowUp'){

@@ -27,7 +27,7 @@
     tour:[
       {id:'t-welcome',title:'VARCO, il tuo spazio',text:'Web, progetti e strumenti nello stesso posto. Otto passi, uno alla volta.',action:'Avanti'},
       {id:'t-ws',title:'Workspace',text:'Ogni spazio ha schede, account e progetti separati.',target:'#workspaces',hit:'#workspaces,#addWorkspace',action:'Crea o scegli un workspace',run:'click:#addWorkspace'},
-      {id:'t-palette',title:'Palette',text:'Premi F1 per cercare qualsiasi cosa.',target:'#paletteButton',action:'Premi F1',run:'action:openPalette',event:'palette'},
+      {id:'t-palette',title:'Command center',text:'Premi F1 per cercare qualsiasi cosa.',target:'#paletteButton',action:'Premi F1',run:'action:openPalette',event:'palette'},
       {id:'t-fast',title:'Fast link',text:'I tuoi siti e strumenti sempre a portata di tasto, anche in gioco.',target:'#linksCard',fallback:'#home',action:'Apri il launcher',run:'action:launcherOpen',event:'launcher'},
       {id:'t-proj',title:'Progetti',text:'Collega una cartella e lancia il tuo lavoro da qui.',target:'#showProject',action:'Collega una cartella',run:'click:#showProject'},
       {id:'t-panels',title:'Pannelli',text:'WhatsApp, Discord o Spotify accanto al web.',target:'#addWebPanel',action:'Aggiungi un pannello',run:'click:#addWebPanel'},
@@ -41,7 +41,7 @@
     project:{target:'#showProject',text:'Collega la cartella del progetto: VARCO avvia i dev server e apre l’anteprima.'},
     webpanel:{target:'#addWebPanel',text:'Un pannello resta accanto alla pagina in tutti i workspace.'},
     games:{target:'#showGames',text:'Aggiungi un gioco: quando parte, VARCO apre i suoi siti sul monitor che scegli.'},
-    links:{target:'#linksCard',text:'Fissa un link e aprilo con Alt+1…9, o dal launcher anche fuori da VARCO.'},
+    links:{target:'#linksCard',text:'Fissa un link e aprilo con Alt+1…9, o dal launcher, anche fuori da VARCO.'},
   };
   /** Temi proposti nel setup (id di appearance-rules THEMES). */
   const THEMES=[['cyan-flash','Cyan Flash','#00e5ff'],['varco','VARCO','#7c6cff'],['ember','Ember','#ff5e2b'],['aurora-forest','Aurora','#3fbf9f'],['oxford-rose','Oxford Rose','#ff36ab'],['grafite','Grafite','#b9bdc9']];

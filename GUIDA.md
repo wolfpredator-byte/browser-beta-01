@@ -4,6 +4,35 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.48.1 — Lo stesso command center anche fuori da VARCO
+
+Installer PC: `dist\VARCO Setup 0.48.1.exe`. Ultimo passo del progetto in `design/BRIEF-command-center-unico.md`.
+
+### Cosa cambia
+- **Seconda pressione della scorciatoia del launcher:** si apre lo stesso pannello di F1, sopra desktop o gioco. Il secondo anello non c'è più. Premi ancora, o F1, per tornare all'anello.
+- **Resti dove sei, quando si può.** Copiare un link, scrivere una nota o fissare un fast link mostra una conferma per un secondo e si chiude. VARCO passa davanti solo se l'azione apre qualcosa lì.
+- **Dice dove lavora:** in alto a destra c'è, per esempio, «in Personale». Segue il tema di VARCO, anche chiaro e OLED.
+- **VARCO senza finestre:** lo dice e propone «Apri VARCO».
+- **Nomi unici (F11).** «Launcher» è l'anello, «Command center» è il pannello. «Palette» e «Fast launcher» spariscono da pulsanti, Impostazioni e tour.
+
+### Corretto strada facendo
+- Con più finestre il launcher lavorava sempre sulla prima aperta. Ora usa l'ultima in cui sei stato.
+- Le schede in vista divisa non avevano la foto quando cambiavi pagina. Ora sì.
+- In F1, dopo un clic sull'anteprima, la tastiera non rispondeva più. Ora continui a scrivere.
+
+### Test da fare
+- [ ] **T438**: sul desktop premi la scorciatoia due volte, cerca una scheda e premi Invio: VARCO passa davanti su quella scheda.
+- [ ] **T439**: in un gioco, due volte la scorciatoia, `+ prova` e Invio: compare «Nota aggiunta» e torni al gioco.
+- [ ] **T440**: con due finestre di VARCO, usa la seconda e poi apri il pannello da fuori: in alto c'è il suo workspace.
+- [ ] **T441**: chiudi tutte le finestre di VARCO (resta vicino all'orologio) e apri il pannello: Invio riapre VARCO.
+- [ ] **T442**: clic fuori dal pannello: si chiude e il clic non arriva al programma sotto. Riaprendo entro 15 secondi ritrovi il testo.
+
+**Stato:**
+- Provato in VARCO con un profilo di prova: passaggio anello–pannello con scorciatoia, F1 e mouse; azioni che restano fuori e che aprono VARCO; nota, modulo ed errore; due finestre; nessuna finestra; tema scuro e chiaro; F1 e launcher aperti insieme.
+- **Non provati:** sopra un gioco vero, la scorciatoia premuta davvero sulla tastiera (le prove chiamano la stessa funzione), più monitor, l'installer.
+
+---
+
 ## Beta 0.48.0 — Il nuovo command center
 
 Installer PC: `dist\VARCO Setup 0.48.0.exe`. Secondo passo del progetto in `design/BRIEF-command-center-unico.md`.

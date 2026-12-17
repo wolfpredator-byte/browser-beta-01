@@ -6,7 +6,7 @@ const T=require('../tour-rules.js');
 test('passi: setup breve, tour di 8 passi, un concetto ciascuno',()=>{
   assert.equal(T.STEPS.tour.length,8);
   assert.ok(T.STEPS.setup.length<=7);
-  assert.deepEqual(T.STEPS.tour.map(s=>s.title),['VARCO, il tuo spazio','Workspace','Palette','Fast link','Progetti','Pannelli','Giochi','Sicurezza']);
+  assert.deepEqual(T.STEPS.tour.map(s=>s.title),['VARCO, il tuo spazio','Workspace','Command center','Fast link','Progetti','Pannelli','Giochi','Sicurezza']);
   for(const s of [...T.STEPS.setup,...T.STEPS.tour]){assert.ok(s.text.length<=120,s.id);assert.ok(s.action||s.themes,s.id);}
   assert.ok(T.STEPS.tour.find(s=>s.id==='t-sec').text.includes('password manager esterno'));
 });

@@ -228,7 +228,7 @@
        el('div',{className:'toggle-grid'},...Object.entries(a.hideable.sidebar).map(([id,label])=>checkRow(label,!a.hidden.includes(id),v=>act('setButtonHidden',{id,hidden:!v})))),
        sub('Barre in alto e in basso'),
        el('div',{className:'toggle-grid'},...Object.entries(a.hideable.toolbar).map(([id,label])=>checkRow(label,!a.hidden.includes(id),v=>act('setButtonHidden',{id,hidden:!v})))),
-       hint('I pulsanti nascosti restano raggiungibili dalla palette (F1) e dalle scorciatoie.')),
+       hint('I pulsanti nascosti restano raggiungibili dal command center (F1) e dalle scorciatoie.')),
      section('Home',
        el('div',{className:'toggle-grid'},...Object.entries(a.homeCards).map(([card,label])=>checkRow(label,a.home[card],visible=>act('setHomeCard',{card,visible})))),
        hint('I link rapidi sono diversi per ogni workspace: si aggiungono dal riquadro sulla Home.'),

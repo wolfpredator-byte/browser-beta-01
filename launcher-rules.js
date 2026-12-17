@@ -1,5 +1,5 @@
 /**
- * Beta 0.39 — regole del launcher (fast launcher + command center ad anello).
+ * Beta 0.39 — regole del launcher (anello dei fast link, profili, ricerca).
  * Condivise dal processo principale (lib/launcher.cjs), dalla finestra del launcher (launcher.js)
  * e dai test: niente Electron, niente DOM.
  *

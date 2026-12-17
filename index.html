@@ -3,7 +3,7 @@
 <body data-sidebar-mode="compact">
 <!-- Beta 0.47.7: una barra sola. Marchio, navigazione e pulsanti nativi di Windows (a destra) stanno nella stessa riga; gli spazi vuoti trascinano la finestra. -->
 <header class="toolbar">
-  <div class="toolbar-brand"><span id="titlebarLogo" class="i i-logo titlebar-logo" aria-hidden="true"></span><span class="wordmark-small">VARCO</span><span class="titlebar-beta">BETA 0.48.0</span><span class="titlebar-incognito"><span class="i i-incognito" aria-hidden="true"></span>In incognito</span></div>
+  <div class="toolbar-brand"><span id="titlebarLogo" class="i i-logo titlebar-logo" aria-hidden="true"></span><span class="wordmark-small">VARCO</span><span class="titlebar-beta">BETA 0.48.1</span><span class="titlebar-incognito"><span class="i i-incognito" aria-hidden="true"></span>In incognito</span></div>
   <button id="toggleSidebarVisibility" class="tool" title="Nascondi / mostra la barra laterale" aria-label="Nascondi o mostra la barra laterale"><span class="i i-sidebar-toggle" aria-hidden="true"></span></button>
   <button id="back" class="tool" title="Indietro (Alt+←)" aria-label="Indietro"><span class="i i-back" aria-hidden="true"></span></button><button id="forward" class="tool" title="Avanti (Alt+→)" aria-label="Avanti"><span class="i i-forward" aria-hidden="true"></span></button><button id="reload" class="tool" title="Ricarica (F5)" aria-label="Ricarica"><span class="i i-reload" aria-hidden="true"></span></button>
   <!-- Barra degli indirizzi a pillola come nel mock-up: scudo del sito a sinistra, stella a destra. -->
@@ -20,7 +20,7 @@
   <span id="splitControls" hidden><button id="splitSwap" class="tool" title="Scambia i lati" aria-label="Scambia i lati"><span class="i i-swap" aria-hidden="true"></span></button><button id="splitClose" class="tool" title="Chiudi vista divisa" aria-label="Chiudi vista divisa"><span class="i i-close" aria-hidden="true"></span></button></span>
   <!-- Beta 0.26: icone delle estensioni Chrome (componente di electron-chrome-extensions, iniettato da preload.cjs). -->
   <browser-action-list id="extensionActions" partition="persist:local-browser" alignment="bottom left"></browser-action-list>
-  <button id="paletteButton" class="tool" title="Palette dei comandi (F1 · Ctrl+Shift+P)" aria-label="Palette dei comandi"><span class="i i-commands" aria-hidden="true"></span></button>
+  <button id="paletteButton" class="tool" title="Command center (F1 · Ctrl+Shift+P)" aria-label="Command center"><span class="i i-commands" aria-hidden="true"></span></button>
   <button id="showDownloads" class="tool" title="Download" aria-label="Download"><span class="i i-download" aria-hidden="true"></span></button>
   <button id="jarvisMini" class="tool jarvis-mini" title="JARVIS" aria-label="Apri il pannello JARVIS"><span class="i i-jarvis" aria-hidden="true"></span></button>
 </header>
@@ -125,7 +125,7 @@
 <!-- Vista divisa: contorno del lato attivo, divisore trascinabile, riquadri mostrati mentre trascini. -->
 <div id="splitLayer" hidden><div id="splitFocus"></div></div>
 <!-- Beta 0.28: trascinando una scheda sulla pagina, con Shift, anteprima del riquadro della vista divisa. -->
-<!-- Palette (Beta 0.12.1): solo una barra di ricerca fluttuante; i risultati compaiono mentre scrivi. -->
+<!-- Command center (Beta 0.48): #palette è il fondo, #cc il pannello. -->
 <!-- Beta 0.27: anteprima dei link (Shift+clic). La pagina dell'anteprima la disegna lib/glance.cjs sopra il riquadro. -->
 <!-- Beta 0.27: barra del pannello web aperto (la pagina la mette lib/webpanels.cjs sotto la barra). -->
 <div id="webPanelGrip" hidden title="Trascina per cambiare la larghezza · doppio clic: larghezza media"></div><div id="webPanelGhost" hidden></div>

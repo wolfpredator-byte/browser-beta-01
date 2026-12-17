@@ -16,11 +16,16 @@ body[data-mode="chiaro"] #cc{--cc-line:rgba(var(--v-ink-rgb),.14);--cc-acc:color
 /* I pulsanti di VARCO hanno fondo, bordo e "schiacciamento" loro: qui si riparte da zero. */
 #cc button{all:unset;box-sizing:border-box;cursor:pointer}
 #cc button:focus-visible{outline:2px solid var(--cc-acc);outline-offset:2px}
+/* Nel launcher non c'è lo stile della cornice: senza questo compare la barra bianca di Windows. */
+#cc ::-webkit-scrollbar{width:10px;height:10px;background:transparent}
+#cc ::-webkit-scrollbar-thumb{background:rgba(var(--v-ink-rgb),.24);border-radius:8px;border:3px solid transparent;background-clip:padding-box}
+#cc ::-webkit-scrollbar-thumb:hover{background:rgba(var(--v-ink-rgb),.45);border-width:2px;background-clip:padding-box}
+#cc ::-webkit-scrollbar-track{background:transparent}
 .cc-svg{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .cc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
 .cc-p{position:relative;width:min(920px,100%);height:min(600px,100%);display:flex;flex-direction:column;overflow:hidden;background:var(--cc-bg);border:1px solid rgba(var(--v-ink-rgb),.16);border-radius:16px;
-  box-shadow:0 24px 64px rgba(0,0,0,.45),0 4px 14px rgba(0,0,0,.3);animation:cc-in var(--dur-2,.2s) var(--ease-out,ease-out)}
+  outline:none;box-shadow:0 24px 64px rgba(0,0,0,.45),0 4px 14px rgba(0,0,0,.3);animation:cc-in var(--dur-2,.2s) var(--ease-out,ease-out)}
 @keyframes cc-in{from{opacity:0;transform:translateY(-10px) scale(.985);filter:blur(4px)}}
 .cc-p kbd{display:inline-flex;align-items:center;height:18px;padding:0 5px;border-radius:5px;font-size:11px;font-weight:500;line-height:1;font-family:inherit;color:var(--cc-mut);background:rgba(var(--v-ink-rgb),.07);border:1px solid rgba(var(--v-ink-rgb),.14);white-space:nowrap}
 
