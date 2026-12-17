@@ -4,6 +4,31 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.47.8 — Launcher: si vede cosa c'è dietro, un colore solo
+
+Installer PC: `dist\VARCO Setup 0.47.8.exe`. Primo passo verso il command center unico (progetto in `design/BRIEF-command-center-unico.md`).
+
+### Cosa cambia
+- **Niente più velo sullo schermo (F23).** Sul desktop c'è solo un'ombra morbida dietro l'anello; in gioco nemmeno quella. I riquadri sono più pieni e le scritte che poggiavano sul velo hanno un fondo loro, così si leggono anche su uno sfondo chiaro.
+- **Un colore solo (F12).** Selezione, arco e pulsanti usano sempre l'accento del tema. Il colore del profilo resta come pallino accanto al nome del programma.
+- **Il clic fuori chiude davvero.** Prima non funzionava. Il clic si ferma al launcher e non arriva al gioco o al programma sotto.
+- «Cerca, o premi 1–8» si legge meglio, e un posto libero scelto si colora come gli altri.
+
+### Test da fare
+- [ ] **T427**: apri il launcher sul desktop: vedi quello che avevi aperto, con un'ombra solo dietro l'anello.
+- [ ] **T428**: aprilo sopra un gioco: nessun velo e nessuna ombra, e i settori si leggono anche in una scena chiara.
+- [ ] **T429**: clicca lontano dall'anello: il launcher si chiude e il gioco non riceve il clic.
+- [ ] **T430**: con un programma che ha un profilo, il pallino accanto al nome ha il suo colore; tutto il resto ha l'accento del tema.
+
+**Stato:**
+- Provato in VARCO con un profilo di prova:
+  - anello vuoto e pieno, modifica del profilo, più anelli;
+  - sfondo chiaro e sfondo scuro messi dietro per la prova;
+  - clic fuori, sull'ombra e al centro. Windows conferma che fuori dall'anello il clic resta al launcher.
+- **Non provati:** un gioco vero (T428, T429), soprattutto a schermo intero esclusivo, e l'installer.
+
+---
+
 ## Beta 0.47.7 — La cornice: una barra sola, icone distinte, tema chiaro leggibile
 
 Installer PC: `dist\VARCO Setup 0.47.7.exe`. Quarta parte delle correzioni della critica di design: la cornice.

@@ -1,0 +1,52 @@
+/* Scene e comandi dell'anteprima: non fanno parte di VARCO. */
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1a1f;color:#ececf2;font:13px/1.4 "Segoe UI Variable","Segoe UI",system-ui,sans-serif}
+body{display:flex;flex-direction:column}
+#stage{position:relative;flex:1;min-height:0;width:100%;margin:0 auto;overflow:hidden;container-type:size;background:#000}
+#stage.narrow{width:780px;max-width:100%}
+#scene{position:absolute;inset:0}
+#bar{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:8px 18px;padding:10px 16px;background:#1a1a1f;border-top:1px solid #34343d}
+#bar label{display:flex;align-items:center;gap:7px;color:#b9b9c6;font-size:12px}
+#bar select,#bar button{font:inherit;color:#ececf2;background:#2a2a32;border:1px solid #44444f;border-radius:7px;padding:5px 10px}
+#bar button{background:#ececf2;color:#15151a;font-weight:600;cursor:pointer}
+#bar :focus-visible{outline:2px solid #ececf2;outline-offset:2px}
+#bar kbd{font:inherit;font-size:11px;opacity:.7;margin-left:6px}
+#toast{position:absolute;left:50%;bottom:24px;translate:-50% 0;z-index:30;padding:10px 16px;border-radius:10px;background:#f4f4f8;color:#16161d;font-weight:550;box-shadow:0 10px 30px rgb(0 0 0/.4);opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%}
+#toast.on{opacity:1}
+/* VARCO */
+.v{position:absolute;inset:0;display:grid;grid-template:56px 1fr 43px/62px 1fr;background:rgb(var(--bg));color:var(--fg)}
+.v-top{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:0 16px;font-size:11px;letter-spacing:.3em}
+.v-top span{flex:1;max-width:660px;height:38px;margin:auto;border-radius:11px;border:1px solid var(--line);background:rgb(var(--ink)/.05);display:flex;align-items:center;padding:0 14px;font-size:13px;letter-spacing:0;color:var(--mut)}
+.v-page{margin:8px 8px 8px 0;border-radius:10px;overflow:hidden;grid-column:2}.v-page svg{width:100%;height:100%;display:block}
+.v-side{display:flex;flex-direction:column;align-items:center;gap:14px;padding-top:16px;color:var(--mut)}
+.v-tabs{grid-column:1/-1;display:flex;gap:6px;align-items:center;padding:0 12px}.v-tabs i{font-style:normal;font-size:12px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);color:var(--mut)}
+/* Desktop: volutamente chiaro, è il caso più difficile per la leggibilità */
+.d{position:absolute;inset:0;background:linear-gradient(160deg,#b9d3ea,#e9dccb 60%,#d9b9a4)}
+.d-win{position:absolute;inset:8% 12% 16% 8%;border-radius:10px;overflow:hidden;background:#fff;box-shadow:0 20px 50px rgb(40 50 70/.35);display:flex;flex-direction:column}
+.d-win p{margin:0;padding:8px 14px;font-size:12px;background:#eef1f5;color:#39414d}.d-win svg{flex:1;min-height:0;width:100%}
+.d-bar{position:absolute;inset:auto 0 0;height:44px;background:rgb(240 243 248/.92)}
+/* Gioco */
+.g{position:absolute;inset:0;background:url(../../../assets/home-bg.jpg) center/cover}
+.g-hud{position:absolute;color:#fff;font-size:13px;font-weight:600;text-shadow:0 1px 3px #000}
+.g-hp{left:50%;top:28px;translate:-50%;width:min(320px,40%);height:8px;border-radius:2px;background:rgb(0 0 0/.5);border:1px solid rgb(255 255 255/.6)}.g-hp::before{content:'';display:block;height:100%;width:72%;background:#fff}
+.g-ammo{right:40px;bottom:36px;font-size:30px}.g-ammo small{font-size:15px;opacity:.8}
+.g-cross{left:50%;top:50%;width:6px;height:6px;margin:-3px;border-radius:50%;background:#fff}
+/* Launcher */
+#veil{position:absolute;inset:0;z-index:9}
+#veil.oggi{background:rgb(5 7 10/.42)}#veil.oggi.game{background:rgb(5 7 10/.22)}
+#veil.nuovo.desk{background:radial-gradient(circle at 50% calc(50% + 14px),rgb(10 12 20/.4) 205px,rgb(10 12 20/.26) 235px,rgb(10 12 20/.13) 270px,rgb(10 12 20/.05) 310px,rgb(10 12 20/.015) 345px,transparent 380px)}
+#ring{position:absolute;inset:0;z-index:10;display:grid;place-items:center;outline:none}
+#ring[hidden],#veil[hidden]{display:none}
+.r{position:relative;width:440px;height:440px;max-width:96cqw;animation:r-in .3s var(--ease)}
+@keyframes r-in{from{opacity:0;transform:scale(.9) rotate(-8deg)}}
+.r>svg{width:100%;height:100%;overflow:visible}
+.seg{fill:rgb(var(--bg)/.93);stroke:rgb(var(--ink)/.14);cursor:pointer;transition:fill .15s}
+.game .seg{fill:rgb(var(--bg)/.96)}
+.seg.on{fill:color-mix(in srgb,var(--acc) 26%,rgb(var(--bg)/.96));stroke:var(--acc)}
+.arc{fill:none;stroke:var(--acc);stroke-width:3;stroke-linecap:round}
+.lab{position:absolute;translate:-50% -50%;width:84px;text-align:center;pointer-events:none;font-size:11.5px;color:var(--fg);display:flex;flex-direction:column;align-items:center;gap:3px;line-height:1.2}
+.lab kbd{font:inherit;font-size:11px;color:var(--mut)}
+.lab.free{color:var(--faint)}
+.core{position:absolute;inset:25%;border-radius:50%;background:rgb(var(--bg)/.95);border:1px solid rgb(var(--ink)/.14);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;padding:18px;color:var(--fg)}
+.core b{font-size:16px;font-weight:600}.core span{font-size:12px;color:var(--mut)}
+.core .who{display:flex;align-items:center;gap:6px}.core .who i{width:8px;height:8px;border-radius:50%;background:var(--prof)}
+.core button{margin-top:4px;font:inherit;font-size:12px;color:var(--acc-t);background:none;border:0;cursor:pointer;text-decoration:underline;text-underline-offset:3px}

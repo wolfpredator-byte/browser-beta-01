@@ -331,3 +331,14 @@ Esempio: finestra compatta sopra un gioco finto (Elden Ring), stile Strumento co
 - **Un companion per preset:** widget e ordine, pagine, misura, lato, larghezza, trasparenza, primo piano, attraversabile.
 - **«Che partita è?» dentro il companion:** tasti 1–4, dopo 10 s l'ultimo preset.
 **Scelta:** l'esempio va bene così, «per ora teniamolo semplice». Idea per il futuro: il companion come ponte per JARVIS e per app proprie (es. Destiny Builder). Portato in VARCO nella Beta 0.43.4.
+
+## 2026-12-17 · Command center unico · Round 1 (cc-unico-round-1/) — per la 0.48
+Brief: `design/BRIEF-command-center-unico.md`. Una sola variante: la forma è già scelta (elenco + anteprima), qui si prova come si usa.
+- **Scene:** dentro VARCO, sul desktop (chiaro, il caso più difficile), sopra un gioco. Stesso pannello ovunque; fuori arriva dopo l'anello.
+- **Da confrontare:** anteprima delle schede con l'ultima foto o solo icona e titolo; sfondo del launcher nuovo o com'è oggi.
+- **Motore vero** di VARCO (`command-center-rules.js`), dati finti.
+- **Cambiato provandolo:** «+ testo» crea subito con Invio («Modifica prima» con Tab); il modulo si apre solo se non hai scritto niente. Ombra del launcher più leggera e settori più pieni.
+- **Semplificato:** l'anello dei fast link non ha ricerca, media e profili: serve solo a vedere sfondo, colori e passaggio.
+- **Scelta:** anteprima delle schede con l'ultima foto.
+
+Per aprirlo: doppio clic su `cc-unico-round-1/index.html`, oppure `node design/explore/serve.cjs`.

@@ -198,13 +198,15 @@ function onKey(e){
 // ── Disegno ──
 function icon(x,big){
   if(x.type==='free')return `<span class="ic-b free${big?' big':''}">${I.plus}</span>`;
-  if(x.type==='browse')return `<span class="ic-b${big?' big':''}" style="--c:var(--mc)">${I[x.kind==='folder'?'browse':'file']}</span>`;
-  const c=s.mode==='cc'?'var(--acc)':'var(--mc)';
+  if(x.type==='browse')return `<span class="ic-b${big?' big':''}" style="--c:var(--acc)">${I[x.kind==='folder'?'browse':'file']}</span>`;
+  const c='var(--acc)';
   if(x.icon)return `<span class="ic-b${big?' big':''}" style="--c:${c}"><img src="${esc(x.icon)}" alt="">${x.broken?'<i class="bad"></i>':''}</span>`;
   if(s.mode==='cc'&&x.kind)return `<span class="ic-b${big?' big':''}" style="--c:${c}">${I[CC_ICON[x.kind]||'site']}</span>`;
   const mono=x.type==='site'||x.type==='panel';
   return `<span class="ic-b${big?' big':''}" style="--c:${x.broken?'#ff6b6b':c}">${mono?`<b>${esc((String(x.title).match(/[A-Za-z0-9]/)||['·'])[0].toUpperCase())}</b>`:(I[x.type]||I.site)}${x.broken?'<i class="bad"></i>':''}</span>`;
 }
+/** Beta 0.47.8: il colore del profilo è solo questo pallino (il profilo generale non ne ha). */
+const dot=()=>fg().color?'<i class="pd"></i>':'';
 const short=t=>String(t).split(' · ')[0];
 function geometry(){
   const W=root.clientWidth,H=root.clientHeight,wide=W>=700;
@@ -242,7 +244,7 @@ function coreInner(cs){
   else if(!fast&&!D.cc.available)body=`<span class="who">VARCO non ha finestre aperte</span>`;
   else if(s.edit){const x=slots()[s.edit.slot];body=`<span class="who">${slotName(s.edit.slot).replace(/^p/,'P')} · ${x?esc(x.title):'libero'}</span>`;}
   else if(cur&&!s.q){body=`${cs>=210?`<span class="cur-ic">${icon(cur,true)}</span>`:''}<b class="cur">${esc(cur.title)}</b><span class="who">${esc(cur.type==='free'?'Invio per scegliere cosa metterci':cur.sub||'')}</span>`;}
-  else body=`<span class="who">${fast?(f.key==='*'?'Generale':esc(f.app)+' · profilo'):'Sezione · '+esc(D.cc.sections[s.sec].t)}</span>`;
+  else body=`<span class="who">${fast?(f.key==='*'?'Generale':dot()+esc(f.app)+' · profilo'):'Sezione · '+esc(D.cc.sections[s.sec].t)}</span>`;
   return head+`<div class="core-body">${body}</div>`;
 }
 function fan(){
@@ -252,10 +254,10 @@ function fan(){
   let head='';
   const pi=`<span class="pi">${f.icon?`<img src="${esc(f.icon)}" alt="">`:I[f.kind==='game'?'game':f.kind==='desk'?'desk':'app']}</span>`;
   const mediaBlock=!s.edit&&!s.q&&media().length?`<div class="media"><div class="lab">${I.music}In riproduzione <i>· F7 F8 F9</i></div>${media().slice(0,3).map((m,j)=>`<div class="mrow${m.playing?' on':''}"><button class="mart" data-mfocus="${j}" title="${m.src==='varco'?'Vai alla scheda':esc(m.from)}">${m.artwork?`<img src="${esc(m.artwork)}" alt="">`:I.music}</button><div class="t"><b>${esc(m.title)}</b><span>${esc(m.sub)}</span></div><div class="mbtn">${m.prev?`<button data-m="${j}:prev" title="Indietro (F7)">${I.prev}</button>`:''}<button class="pp" data-m="${j}:toggle" title="Play/pausa (F8)">${m.playing?I.pause:I.play}</button>${m.next?`<button data-m="${j}:next" title="Avanti (F9)">${I.next}</button>`:''}</div></div>`).join('')}</div>`:'';
-  if(s.mode==='fast'&&s.edit)head=`<div class="prof edit">${pi}<div><b>Profilo · ${esc(f.app)}</b><span>${f.key==='*'?'Vale sul desktop e quando non c’è un programma con un profilo':`Si attiva quando <code>${esc(f.exe)}</code> è in primo piano`}</span></div><button class="pbtn" data-done>${I.check}Fatto</button></div>
+  if(s.mode==='fast'&&s.edit)head=`<div class="prof edit">${pi}<div><b>${dot()}Profilo · ${esc(f.app)}</b><span>${f.key==='*'?'Vale sul desktop e quando non c’è un programma con un profilo':`Si attiva quando <code>${esc(f.exe)}</code> è in primo piano`}</span></div><button class="pbtn" data-done>${I.check}Fatto</button></div>
     <div class="edit-help"><span><kbd>←</kbd><kbd>→</kbd> scegli il posto</span><span><kbd>Alt</kbd>+<kbd>←</kbd><kbd>→</kbd> spostalo</span><span><kbd>Canc</kbd> svuota</span><span><kbd>PagSu</kbd><kbd>PagGiù</kbd> anello</span><span>Scrivi per cercare</span></div>
     <div class="pg-tools"><span>Anello ${s.page+1} di ${pages()}</span>${pages()<R.MAX_PAGES?`<button class="pbtn" data-addpage>${I.plus}Nuovo anello</button>`:''}${pages()>1?`<button class="pbtn" data-rmpage>Togli questo anello</button>`:''}</div>`;
-  else if(s.mode==='fast'&&!s.q)head=`<div class="prof">${pi}<div><b>${esc(f.app)}</b><span>${f.key==='*'?'Nessun programma in primo piano: fast link generali':has()?'In primo piano · '+slots().filter(Boolean).length+' fast link sull’anello':'In primo piano · ancora senza profilo'}</span></div>${has()?`<button class="pbtn" data-edit title="F2">${I.edit}Modifica</button>`:`<button class="pbtn solid" data-create>${I.plus}Crea il profilo</button>`}</div>`;
+  else if(s.mode==='fast'&&!s.q)head=`<div class="prof">${pi}<div><b>${dot()}${esc(f.app)}</b><span>${f.key==='*'?'Nessun programma in primo piano: fast link generali':has()?'In primo piano · '+slots().filter(Boolean).length+' fast link sull’anello':'In primo piano · ancora senza profilo'}</span></div>${has()?`<button class="pbtn" data-edit title="F2">${I.edit}Modifica</button>`:`<button class="pbtn solid" data-create>${I.plus}Crea il profilo</button>`}</div>`;
   else if(s.mode==='cc'&&!D.cc.available)head=`<div class="offline"><b>Il Command center lavora sulle finestre di VARCO</b><span>Apri VARCO e ritrovi qui schede, progetti, comandi e JARVIS.</span><button data-varco>Apri VARCO</button></div>`;
   head=mediaBlock+head;
   const body=groups.map(g=>`<div class="lab">${g.icon?I[g.icon]:''}${esc(g.title)}${g.note?` <i>· ${esc(g.note)}</i>`:''}</div>${g.none?`<div class="none plain"><b>Niente per «${esc(s.q.trim())}»</b><span>${s.mode==='fast'?'Né nei fast link, né tra le app, né nelle schede di VARCO.':'In nessuna sezione di VARCO.'} Puoi cercarlo sul web o chiederlo a JARVIS.</span></div>`:''}${g.hint?`<div class="none"><span>${esc(g.hint)}</span></div>`:''}
@@ -283,9 +285,8 @@ function draw(){
   const n=flat().length;if(s.sel>=n)s.sel=Math.max(0,n-1);
   const el=inputEl,focused=s.first||document.activeElement===el||document.activeElement===document.body,a=el.selectionStart,b=el.selectionEnd;
   const {R:Rr,Ri,wide,mid}=geometry();
-  const mc=s.mode==='fast'?(fg().color||'var(--acc)'):'var(--acc)';
-  root.querySelector('#ui').innerHTML=`<div class="veil${D.game?' game':''}"></div>
-    <div class="lx M-${s.mode}${wide?'':' narrow'}${mid?' mid':''}${s.first?' enter':''}${s.phase?' ph-'+s.phase:''}${s.edit?' is-edit':''}" style="--mc:${mc}">${switcher()}<div class="stage">${ring(Rr,Ri)}${s.mode==='fast'&&has()&&(pages()>1||s.edit)?`<div class="pages">${Array.from({length:pages()},(_,i)=>`<button class="pg${i===s.page?' on':''}" data-page="${i}" title="Anello ${i+1}"></button>`).join('')}${s.edit&&pages()<R.MAX_PAGES?`<button class="pg add" data-addpage title="Nuovo anello">+</button>`:''}</div>`:''}</div>${fan()}${bar()}</div>`+overlays()+
+  root.querySelector('#ui').innerHTML=`<div class="veil"></div>
+    <div class="lx M-${s.mode}${D.game?' game':''}${wide?'':' narrow'}${mid?' mid':''}${s.first?' enter':''}${s.phase?' ph-'+s.phase:''}${s.edit?' is-edit':''}" style="--prof:${fg().color||'var(--acc)'}">${switcher()}<div class="stage">${ring(Rr,Ri)}${s.mode==='fast'&&has()&&(pages()>1||s.edit)?`<div class="pages">${Array.from({length:pages()},(_,i)=>`<button class="pg${i===s.page?' on':''}" data-page="${i}" title="Anello ${i+1}"></button>`).join('')}${s.edit&&pages()<R.MAX_PAGES?`<button class="pg add" data-addpage title="Nuovo anello">+</button>`:''}</div>`:''}</div>${fan()}${bar()}</div>`+overlays()+
     (s.toast?`<div class="toast" role="status"><b>${esc(s.toast.msg)}</b>${s.toast.sub?`<span>${esc(s.toast.sub)}</span>`:''}</div>`:'');
   const slot=root.querySelector('#lxSlot');
   if(slot){slot.replaceWith(el);el.placeholder=s.edit?`Cerca per il posto ${s.edit.slot+1}`:s.mode==='fast'?(has()?'Cerca, o premi 1–8':'Cerca'):'Cerca in VARCO';
@@ -321,6 +322,8 @@ function bind(){
     g.onmousemove=e=>{if(moved(e)&&s.mode==='fast'&&!s.edit&&has()&&!s.q&&s.sel!==i){s.sel=i;s.act=0;draw();}};});
   $('[data-cf]').forEach(b=>b.onclick=()=>{const x=s.confirm;s.confirm=null;if(b.dataset.cf==='1')invoke('run',{id:x.id,action:0});else draw();});
   root.querySelector('.veil')?.addEventListener('click',close);
+  // Beta 0.47.8: .lx copre tutto il velo, quindi il clic fuori dall'anello arrivava qui e non chiudeva.
+  const lx=root.querySelector('.lx');lx?.addEventListener('click',e=>{if(e.target===lx||e.target.classList.contains('stage'))close();});
 }
 
 function applyTheme(){
