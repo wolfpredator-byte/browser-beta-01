@@ -21,7 +21,7 @@ Tutto in Impostazioni → Siti e privacy:
 **Stato:**
 - Provato in VARCO con un profilo di prova e siti finti: cambio, ritorno a «Chiedi», «Togli», filtro, ricerca, tastiera, 780 px con testo al 130% e 500 px.
 - **Non provati:** la domanda di nuovo su un sito vero e con un'app vera, l'installer.
-- **Installer senza firma Widevine:** l'accesso al servizio di firma (castLabs EVS) è scaduto. VARCO funziona, ma Netflix, Prime Video e Disney+ possono rifiutare i video. Rimedio: `python -m castlabs_evs.account reauth` in un terminale, poi `npm run setup`.
+- **Installer con firma Widevine valida** (castLabs EVS), controllata durante la costruzione. La riproduzione su Netflix, Prime Video e Disney+ non è stata provata.
 
 ---
 
