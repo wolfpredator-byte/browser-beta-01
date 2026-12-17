@@ -95,7 +95,7 @@
     // ── Disegno ──────────────────────────────────────────────────────────
     /** Tiene i nodi la cui firma non è cambiata; gli altri li rifà e rimette il fuoco dov'era. */
     place(box,items){
-      const f=document.activeElement,key=box.contains(f)&&f.closest('[data-f]')?.dataset.f,sel=key&&f.matches('input[type=text]')?[f.selectionStart,f.selectionEnd]:null;
+      const f=document.activeElement,key=box.contains(f)&&f.closest('[data-f]')?.dataset.f,rowKey=key&&f.closest('[data-row]')?.dataset.row,sel=key&&f.matches('input[type=text]')?[f.selectionStart,f.selectionEnd]:null;
       const used=new Set(),out=[];
       for(const it of items){
         used.add(it.key);const old=this.nodes.get(it.key),sig=JSON.stringify(it.sig);
@@ -113,7 +113,9 @@
       for(const n of out){if(n===at)at=at.nextSibling;else box.insertBefore(n,at);}
       while(at){const n=at.nextSibling;at.remove();at=n;}
       if(key&&document.activeElement!==f){
-        const n=box.querySelector(`[data-f="${CSS.escape(key)}"]`);n?.focus({preventScroll:true});if(sel)n?.setSelectionRange(...sel);
+        const n=box.querySelector(`[data-f="${CSS.escape(key)}"]`);n?.focus({preventScroll:true});if(sel&&n)n.setSelectionRange(...sel);
+        // La voce non c'è più (tolta, eliminata): la tastiera resta nella stessa riga, o almeno nella pagina.
+        if(!n&&rowKey){const row=this.nodes.get('row:'+rowKey)?.node;((row&&this.focusables(row)[0])||this.main).focus({preventScroll:true});}
       }
     }
     render(){

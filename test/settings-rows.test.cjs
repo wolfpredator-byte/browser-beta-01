@@ -17,7 +17,7 @@ function state(){
       launcher:{enabled:true,hotkey:'Control+Alt+Space',registered:true,hotkeys:[{value:'Control+Alt+Space',label:'Ctrl + Alt + Spazio'}],profiles:[{exe:'destiny2.exe',app:'Destiny 2',count:6}]},
       tour:{hints:true,tour:{idx:2,finished:false},setup:{idx:0}},companionDefault:{side:'left',size:50,displayId:7},displays:[{id:7,label:'Schermo 2'}],
       runInBackground:true,openAtLogin:false,gameWatcher:true,sleepAfterMinutes:30,tabAnimations:true,autoPip:true,autoArchive:{enabled:true,days:7},autoGroupTabs:false,
-      toasts:{},toastLabels:{download:'Download',sito:'Siti'},sitesWithPermissions:3,jarvis:{enabled:true,readPages:true},historyCount:12,errors:0,
+      toasts:{},toastLabels:{download:'Download',sito:'Siti'},sitesWithPermissions:1,sitePermissions:{'https://discord.com':{microphone:'allow',camera:'deny'}},appLinks:{'https://store.steampowered.com':['steam']},jarvis:{enabled:true,readPages:true},historyCount:12,errors:0,
       versions:{app:'0.49.0',electron:'45',chrome:'156'},dataFolder:'C:\\dati',
       adblock:{enabled:true,state:'ready',autoUpdate:true,updatedAt:1,nextCheck:2,prevDate:1,canRollback:true,lastCheck:{ok:true},lists:[{id:'ads',label:'Pubblicità',desc:'EasyList',on:true,rules:1000}],
         exceptions:[{site:'twitch.tv',mode:'compat',untilText:'sempre'}],quiet:['poste.it'],exceptionCount:1}},
@@ -71,6 +71,7 @@ test('la ricerca trova con parole comuni, sinonimi, senza accenti e con un error
   assert.equal(first('dimensione testo'),'scale');
   assert.equal(first('bitwarden'),'bw');
   assert.ok(ids('microfono').includes('perms'));
+  assert.ok(ids('discord').includes('perms')&&ids('steampowered').includes('apps')); // Beta 0.49.1
   assert.ok(ids('steamdb').includes('exts'));
   assert.ok(ids('ember').includes('theme'));
   for(const typo of ['cronologai','chronologia'])assert.equal(first(typo),'history');

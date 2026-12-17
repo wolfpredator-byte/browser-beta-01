@@ -4,6 +4,26 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.49.1 — Permessi dei siti e link verso le app, in un posto solo
+
+Installer PC: `dist\VARCO Setup 0.49.1.exe`. Comprende anche la 0.49.0 (Impostazioni rifatte).
+
+### Cosa cambia
+Tutto in Impostazioni → Siti e privacy:
+- **Permessi dei siti.** L'elenco di ogni sito a cui hai detto sì o no per microfono, fotocamera, notifiche, posizione e appunti. Puoi scegliere Consenti, Blocca o Chiedi senza aprire il sito. Con molti siti c'è un filtro.
+- **Link verso le app.** I siti che aprono un programma del PC senza chiedere, come Steam o Discord. Con «Togli» VARCO torna a chiedere. Prima questa scelta non si poteva annullare.
+
+### Test da fare
+- [ ] **T452**: consenti le notifiche a un sito, poi mettilo su «Chiedi» dall'elenco: il sito sparisce e alla visita dopo VARCO chiede di nuovo.
+- [ ] **T453**: da un sito apri un'app con «Consenti sempre», poi togli il sito dall'elenco: al clic dopo VARCO chiede di nuovo.
+- [ ] **T454**: cerca «microfono» e «steam» nelle Impostazioni: compaiono i due elenchi.
+
+**Stato:**
+- Provato in VARCO con un profilo di prova e siti finti: cambio, ritorno a «Chiedi», «Togli», filtro, ricerca, tastiera, 780 px con testo al 130% e 500 px.
+- **Non provati:** la domanda di nuovo su un sito vero e con un'app vera, l'installer.
+
+---
+
 ## Beta 0.49.0 — Impostazioni rifatte da capo
 
 Installer PC: è compreso in quello della 0.49.1. Progetto e scelte in `design/BRIEF-impostazioni.md`.

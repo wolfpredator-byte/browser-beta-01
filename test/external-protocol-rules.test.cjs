@@ -28,3 +28,10 @@ test('consenti sempre per un sito: salvato, pulito, mai per i tipi bloccati (Bet
   assert.deepStrictEqual(R.normalizeAllowed({'non un sito':['steam'],'https://x.it':['steam','https','steam',5]}),{'https://x.it':['steam']});
   assert.strictEqual(R.shortUrl('nomegioco://'+'a'.repeat(200)).length,88);
 });
+
+test('togliere un «consenti sempre»: solo quel tipo, e il sito sparisce quando è vuoto (Beta 0.49.1)',()=>{
+  const a={'https://x.it':['steam','discord'],'https://y.it':['steam']};
+  assert.deepStrictEqual(R.disallow(a,'https://x.it','steam'),{'https://x.it':['discord'],'https://y.it':['steam']});
+  assert.deepStrictEqual(R.disallow(a,'https://y.it','steam'),{'https://x.it':['steam','discord']});
+  assert.deepStrictEqual(R.disallow(a,'https://zzz.it','steam'),a);
+});

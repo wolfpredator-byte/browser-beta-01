@@ -107,6 +107,7 @@
 #st .st-in::placeholder{color:var(--st-faint)}
 .st-form{display:flex;flex-wrap:wrap;gap:8px}.st-form .st-in{flex:1 1 120px}.st-form .wide{flex-grow:3;flex-basis:180px}
 .st-chips{display:flex;flex-wrap:wrap;gap:6px}
+.st-kv{display:inline-flex;align-items:center;gap:7px;margin-left:8px;font-size:12.5px;color:var(--st-mut)}
 .st-chip{display:inline-flex;align-items:center;gap:5px;min-height:27px;padding:1px 10px;border-radius:7px;background:var(--st-ctl);font-size:12.5px}
 .st-chip.rm{padding-right:4px}.st-chip code{color:var(--st-acc);font:600 12px "Cascadia Mono",Consolas,monospace}
 .st-checks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:2px 18px}

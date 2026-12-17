@@ -8,6 +8,7 @@
   const {plural,LAYOUTS}=R;
   const SIDES=[['bottom','In basso'],['top','In alto'],['left','A sinistra'],['right','A destra']];
   const LOG_KINDS=[['all','Tutti'],['ads','Pubblicità'],['trk','Tracker'],['ck','Cookie'],['soc','Social'],['warn','Avvisi']];
+  const PERMS={camera:'Fotocamera',microphone:'Microfono',notifications:'Notifiche',geolocation:'Posizione','clipboard-read':'Appunti'};
   const day=t=>t?new Date(t).toLocaleDateString('it-IT',{day:'numeric',month:'long'}):'—';
 
   /**
@@ -150,12 +151,19 @@
         sw('pip','Video in finestrella','Il video continua in un angolo quando cambi scheda.',s.autoPip,enabled=>run('setAutoPip',{enabled}),{words:'pip picture in picture youtube'}),
         sw('tabanim','Scorrimento quando cambi scheda','',s.tabAnimations,enabled=>run('setTabAnimations',{enabled}),{words:'animazione'})]}];
 
-    const sites=()=>{const styles=st.siteStyleHosts||[];return [
+    const sites=()=>{
+      const styles=st.siteStyleHosts||[],perms=Object.entries(s.sitePermissions||{}),short=o=>o.replace('https://','');
+      const apps=Object.entries(s.appLinks||{}).flatMap(([origin,list])=>list.map(scheme=>({origin,scheme})));return [
       {title:'Dati di navigazione',rows:[
         button('history','Cronologia',s.historyCount?plural(s.historyCount,'pagina','pagine')+' e le schede chiuse di recente.':'Vuota.',[{t:'Cancella…',label:'Cancella la cronologia',off:!s.historyCount,ask:'Cancellare tutta la cronologia?',yes:'Cancella',run:()=>run('clearHistory',{},'Cronologia cancellata.')}],{words:'elimina svuota visite'}),
         button('cookies','Cookie e dati dei siti','Esci da tutti gli account: Google, Discord e gli altri.',[{t:'Cancella…',label:'Cancella cookie e dati dei siti',ask:'Uscire da tutti i siti?',yes:'Cancella ed esci',
           run:()=>run('clearSiteData',{},'Cookie, dati dei siti e cache cancellati. Le pagine aperte sono state ricaricate.')}],{words:'cache svuota logout elimina'})]},
-      {title:'Permessi dei siti',rows:[button('perms',s.sitesWithPermissions?plural(s.sitesWithPermissions,'sito con permessi salvati','siti con permessi salvati'):'Nessun permesso salvato','Si cambiano dallo scudo accanto all’indirizzo.',null,{words:'autorizzazioni microfono fotocamera webcam posizione notifiche appunti'})]},
+      {title:'Permessi dei siti',rows:[{id:'perms',desc:'I siti a cui hai detto sì o no. Gli altri chiedono quando serve.',words:['autorizzazioni microfono fotocamera webcam posizione notifiche appunti',...perms.map(z=>z[0])],sig:perms,
+        make:page=>page.list('perms',perms,{word:'siti',text:z=>z[0],empty:'Nessun permesso salvato.',render:([origin,kinds])=>item(page,'perms',origin,short(origin),'',[],h('span',{class:'st-ctl'},Object.entries(kinds).map(([kind,value])=>h('span',{class:'st-kv'},PERMS[kind]||kind,
+          page.select({f:`pm-${origin}-${kind}`,label:`${PERMS[kind]||kind} per ${short(origin)}`,value,options:[['allow','Consenti'],['deny','Blocca'],['ask','Chiedi']],set:v=>page.say('perms',run('setSitePermission',{origin,kind,value:v},v==='ask'?`${short(origin)} tornerà a chiedere.`:''))})))))})}]},
+      {title:'Link verso le app',rows:[{id:'apps',desc:'Siti che aprono un programma del PC senza chiedere. Se ne togli uno, VARCO torna a chiedere.',words:['protocolli steam discord launcher programmi esterni',...apps.map(z=>z.origin)],sig:apps,
+        make:page=>page.list('apps',apps,{word:'link',text:z=>z.origin+' '+z.scheme,empty:'Nessuno. Compaiono qui quando scegli di consentire sempre a un sito di aprire un’app.',render:z=>item(page,'apps',z.origin+'|'+z.scheme,short(z.origin),`Apre i link ${z.scheme}:`,
+          [{t:'Togli',label:`Togli ${short(z.origin)}, link ${z.scheme}`,run:()=>run('removeAppLink',z,`${short(z.origin)} tornerà a chiedere prima di aprire ${z.scheme}:`)}])})}]},
       {title:'Stili dei siti',rows:[{id:'styles',desc:'Per aggiungerne uno: tasto destro su una pagina, «Stile per questo sito…».',words:['css aspetto tema',...styles],sig:styles,
         make:()=>styles.length?chips('sty-',styles.map(host=>['',host,host]),host=>act('removeSiteStyle',{host})):h('p',{class:'st-empty',text:'Nessuno stile.'})}]}];};
 
