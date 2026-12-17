@@ -4,6 +4,55 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.48.0 — Il nuovo command center
+
+Installer PC: `dist\VARCO Setup 0.48.0.exe`. Secondo passo del progetto in `design/BRIEF-command-center-unico.md`.
+
+### Cosa cambia
+- **Un pannello solo (F20).** F1 o Ctrl+Shift+P: elenco a sinistra, anteprima e azioni a destra. Bacheca, anello di F1 e la loro impostazione non ci sono più; chi usava l'anello trova il pannello.
+- **Niente si sposta.** La misura non cambia con i risultati e le sezioni hanno sempre lo stesso ordine. Se scrivi una domanda, «Chiedi a JARVIS» entra tra i migliori risultati.
+- **Foto delle schede.** VARCO ricorda com'era una pagina quando la lasci, anche se poi la scheda si addormenta. Le foto stanno solo in memoria: mai su disco, mai in incognito. Spariscono quando chiudi la scheda o VARCO, o cancelli la cronologia.
+- **Crea al volo.** `+ comprare la farina` e Invio crea la nota. Con Tab scegli «Modifica prima» e cambi testo o workspace. Se qualcosa non riesce, il motivo compare lì e il testo resta.
+- **Ogni comando dice cosa fa**, nel riquadro a destra.
+
+### Corretto strada facendo
+- I pallini dei workspace hanno il loro colore: nel command center erano sempre grigi.
+- Una nota scritta dal command center in incognito finiva in note nascoste. Ora va in un workspace vero, scritto sotto la voce.
+- Se un'azione non riesce compare una notifica. Prima non succedeva niente.
+- Una pagina bloccata non trattiene più F1: dopo mezzo secondo si apre comunque.
+
+### Tasti
+| Tasto | Effetto |
+|---|---|
+| ↑ ↓ | Risultato precedente o successivo |
+| Alt+↑ ↓ | Salta di sezione |
+| Invio | Azione principale |
+| Tab, Maiusc+Tab | Scorre le azioni a destra |
+| Ctrl+1…8 | Dove cercare |
+| Ctrl+M | Mostra tutti, o meno |
+| Esc | Svuota il testo; se è vuoto, chiude |
+
+### Test da fare
+- [ ] **T431**: F1, scrivi 2–3 lettere, Invio: apri la scheda giusta senza toccare il mouse.
+- [ ] **T432**: gira tra tre o quattro siti, poi F1 e ↓: ogni scheda mostra la sua foto.
+- [ ] **T433**: lascia addormentare una scheda: la foto c'è ancora, con «Addormentata».
+- [ ] **T434**: `+ prova` e Invio: la nota è in Note. Poi `+ prova`, Tab, Invio, e mandala in un altro workspace.
+- [ ] **T435**: un progetto, un server acceso e un file mostrano modifiche, registro e prime righe.
+- [ ] **T436**: stringi la finestra: il riquadro a destra sparisce e le azioni passano sotto l'elenco.
+- [ ] **T437**: se usavi l'anello, dopo l'aggiornamento F1 apre il pannello e in Impostazioni non c'è più «Stile».
+
+**Stato:**
+- Provato in VARCO con un profilo di prova:
+  - foto (anche di una scheda addormentata), 67 schede insieme, progetto, file, domanda, crea e modifica, errore;
+  - tastiera, mouse, clic fuori e testo ritrovato;
+  - temi scuro, chiaro e OLED, finestra da 780 px, Home, vista divisa, incognito;
+  - passaggio dal vecchio stile ad anello.
+- **Non provati:** un server acceso, la risposta vera di JARVIS, un lettore di schermo, l'installer.
+- **Diverso dall'anteprima:** la risposta di JARVIS arriva come notifica, come prima, e non nel riquadro. «Cambia la scorciatoia» non c'è, perché in VARCO le scorciatoie dei comandi sono fisse.
+- Il secondo anello del launcher c'è ancora: lo sostituisce la 0.48.1.
+
+---
+
 ## Beta 0.47.8 — Launcher: si vede cosa c'è dietro, un colore solo
 
 Installer PC: `dist\VARCO Setup 0.47.8.exe`. Primo passo verso il command center unico (progetto in `design/BRIEF-command-center-unico.md`).

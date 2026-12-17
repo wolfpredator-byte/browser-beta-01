@@ -2,15 +2,28 @@
 // Le altre parti sono in ui/ e index.html le carica prima di questa, in quest'ordine: base.js, work.js, home.js, settings.js, appearance.js, panels.js, tabs.js, frame.js, screenshot.js, address.js.
 // Sono script normali che condividono le stesse variabili globali: l'ordine conta.
 // ── Command center (Beta 0.38, prima palette fluttuante della 0.12.1) ──────────
-// F1 / Ctrl+Shift+P: bacheca o anello, a scelta. Il disegno e la tastiera sono in command-center.js.
+// F1 / Ctrl+Shift+P. Disegno e tastiera sono in command-center.js; qui lo colleghiamo alla cornice e ai comandi (Beta 0.48).
+const commandCenter=new window.CommandCenterPanel($('cc'),{
+ action:(id,action)=>act('ccAction',{id,action}),
+ dynamic:args=>act('ccDynamic',args),
+ preview:id=>act('ccPreview',{id}),
+ suggest:text=>act('ccSuggest',{text}),
+ panel:panel=>act('openSidePanel',{panel}),
+ close:()=>{$('palette').hidden=true;const img=$('paletteBackdrop');img.hidden=true;img.removeAttribute('src');return act('closePalette');}
+},$('palette'));
 function openFloatingPalette(message){
  // F1 mentre i suggerimenti della barra erano aperti: la pagina è già nascosta, cambiamo solo vista.
  suggestOpen=false;suggestRequested=false;$('suggest').hidden=true;
  closeFind(false);
  setBackdrop(message,true);
- window.CommandCenter.open(message);
+ // Al centro dello spazio della pagina. Sulla Home non c'è una foto da sfocare: si sfoca la cornice (#palette.flat).
+ const a=message.area;
+ if(a)Object.assign($('cc').style,{left:a.x+'px',top:a.y+'px',right:'auto',bottom:'auto',width:a.width+'px',height:a.height+'px'});
+ $('palette').classList.toggle('flat',$('paletteBackdrop').hidden);
+ $('palette').hidden=false;
+ commandCenter.open(message.cc||{});
 }
-function closeFloatingPalette(){return window.CommandCenter.close();}
+function closeFloatingPalette(){return commandCenter.close();}
 
 // ── Pagina di errore (Beta 0.11.1) ──────────────────────────────────────
 // Prima era un avviso sopra la pagina, ma le pagine stanno sopra la cornice e lo coprivano.

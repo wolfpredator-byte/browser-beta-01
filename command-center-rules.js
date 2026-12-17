@@ -36,22 +36,21 @@
     return {text:text.trim(),forced:null};
   }
 
-  /** Sembra una domanda: JARVIS sale in cima. */
+  /** Sembra una domanda: «Chiedi a JARVIS» entra tra i migliori risultati. */
   const isQuestion=text=>/\?\s*$/.test(text)||/^(come|cosa|perch[eé]|quanto|quanti|quale|quali|dove|chi|quando|spiegami|spiega|riassumi|dimmi)\s/i.test(String(text).trim());
 
   /**
-   * Sezioni da mostrare.
+   * Sezioni da mostrare, sempre nell'ordine di SECTIONS (Beta 0.48): una sezione vuota sparisce, le altre non si scambiano di posto.
    * @param {object[]} items - dal processo principale.
    * @param {string} raw - testo scritto (con l'eventuale prefisso).
-   * @param {{active:string,scope?:string,collapsed?:string[],expanded?:string[],dynamic?:(text:string)=>object[]}} opts
-   * @returns {{id,title,prefix,items,shown,more,split,collapsed}[]}
-   *   split = posizione della riga "Altri workspace" dentro shown (-1 = nessuna).
+   * @param {{active:string,scope?:string,expanded?:string[],dynamic?:(text:string)=>object[]}} opts
+   * @returns {{id,title,prefix,items,shown,more}[]}
    */
   function buildGroups(items,raw,opts={}){
     const {text,forced}=parseQuery(raw);
     const active=opts.active;
     const scope=forced||opts.scope||'all';
-    const collapsed=new Set(opts.collapsed||[]),expanded=new Set(opts.expanded||[]);
+    const expanded=new Set(opts.expanded||[]);
     const inScope=id=>scope==='all'||scope==='ws'||scope===id;
     const dyn=(opts.dynamic?opts.dynamic(text):[]).filter(Boolean);
     let pool=items.concat(dyn.filter(x=>!x.always));
@@ -61,11 +60,9 @@
     const push=(id,list)=>{
       if(!list.length||!inScope(id))return;
       const s=SECTIONS.find(s=>s.id===id);
-      const limit=expanded.has(id)?200:typed?(id==='now'?3:5):(id==='now'?5:6);
+      const limit=expanded.has(id)?200:id==='create'?6:typed?(id==='now'?3:5):(id==='now'?5:6);
       const shown=list.slice(0,limit);
-      const split=shown.findIndex(x=>x.ws&&x.ws!==active);
-      out.push({...s,items:list,shown,more:Math.max(0,list.length-limit),
-        split:split>0&&shown.slice(0,split).some(x=>x.ws===active)?split:-1,collapsed:collapsed.has(id)});
+      out.push({...s,title:id==='now'&&typed?'Migliori risultati':s.title,items:list,shown,more:Math.max(0,list.length-limit)});
     };
     const activeFirst=list=>list.map((x,i)=>({x,i})).sort((a,b)=>((a.x.ws&&a.x.ws!==active)-(b.x.ws&&b.x.ws!==active))||a.i-b.i).map(o=>o.x);
 
@@ -87,26 +84,28 @@
     const scored=pool.map((x,i)=>({x,i,v:x.always?1:rules.score(text,x)})).filter(o=>o.v>0);
     const value=o=>o.v+(o.x.ws&&o.x.ws===active?15:0)+(o.x.pinned?5:0);
     const bySec=id=>scored.filter(o=>o.x.sec===id).sort((a,b)=>value(b)-value(a)||a.i-b.i).map(o=>o.x);
-    let nowIds=new Set();
+    let nowIds=new Set(),ask=null;
     if(!forced&&scope==='all'||scope==='ws'){
       const best=scored.filter(o=>['tabs','projects','links'].includes(o.x.sec)&&!o.x.dynamic&&o.v>=60)
         .sort((a,b)=>value(b)-value(a)||a.i-b.i).slice(0,3).map(o=>o.x);
-      nowIds=new Set(best.map(x=>x.id));
-      push('now',best);
+      // Una domanda: la sezione JARVIS resta al suo posto, la sua prima voce sale tra i migliori.
+      if(isQuestion(text))ask=dyn.find(x=>x.sec==='jarvis')||null;
+      const top=ask?[ask,...best].slice(0,3):best;
+      nowIds=new Set(top.map(x=>x.id));
+      push('now',top);
     }
     for(const id of ['tabs','projects','links','commands'])push(id,bySec(id).filter(x=>!nowIds.has(x.id)));
     // Web: prima la ricerca e i suggerimenti (nell'ordine dato), poi preferiti e cronologia.
     push('web',dyn.filter(x=>x.sec==='web').concat(bySec('web').filter(x=>!x.dynamic)));
-    push('jarvis',dyn.filter(x=>x.sec==='jarvis').concat(bySec('jarvis').filter(x=>!x.dynamic)));
+    push('jarvis',dyn.filter(x=>x.sec==='jarvis'&&x!==ask).concat(bySec('jarvis').filter(x=>!x.dynamic)));
     push('create',dyn.filter(x=>x.sec==='create'));
-    if(isQuestion(text)){const j=out.findIndex(g=>g.id==='jarvis');if(j>0)out.unshift(...out.splice(j,1));}
     return out;
   }
 
-  /** Risultati nell'ordine della tastiera (sezioni aperte, solo quelli mostrati). */
+  /** Risultati nell'ordine della tastiera (solo quelli mostrati). */
   function flatten(groups){
     const list=[];
-    for(const g of groups)if(!g.collapsed)g.shown.forEach(x=>list.push({item:x,group:g.id}));
+    for(const g of groups)g.shown.forEach(x=>list.push({item:x,group:g.id}));
     return list;
   }
 

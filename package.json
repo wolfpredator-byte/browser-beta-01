@@ -1,6 +1,6 @@
 {
   "name": "personal-workspace-browser",
-  "version": "0.47.8",
+  "version": "0.48.0",
   "private": true,
   "description": "VARCO — your space, beyond the web",
   "main": "main.cjs",

@@ -28,12 +28,22 @@ test('prefissi: scelgono la sezione e restano fuori dal testo',()=>{
   assert.deepEqual(parseQuery('? come si fa'),{text:'come si fa',forced:'jarvis'});
 });
 
-test('domande: JARVIS sale in cima',()=>{
+test('domande: «Chiedi a JARVIS» entra tra i migliori, le sezioni non si spostano',()=>{
   assert.equal(isQuestion('come si usa rigidbody'),true);
   assert.equal(isQuestion('rigidbody?'),true);
   assert.equal(isQuestion('commit'),false);
   const groups=buildGroups(items,'come si usa unity',{active:'Sviluppo',dynamic:dyn});
-  assert.equal(groups[0].id,'jarvis');
+  assert.deepEqual(groups.map(g=>g.id),['now','web','create']);
+  assert.equal(groups[0].title,'Migliori risultati');
+  assert.equal(groups[0].items[0].id,'d1');
+  // Con dei risultati in VARCO la domanda sta prima, e restano al massimo tre.
+  const q=buildGroups(items,'unity?',{active:'Sviluppo',dynamic:dyn});
+  assert.equal(q[0].items[0].id,'d1');assert.ok(q[0].items.length<=3);
+  const order=['now','tabs','projects','links','commands','web','jarvis','create'];
+  for(const text of ['','unity','unity?','come si usa unity','learn']){
+    const ids=buildGroups(items,text,{active:'Sviluppo',dynamic:dyn}).map(g=>order.indexOf(g.id));
+    assert.deepEqual(ids,[...ids].sort((a,b)=>a-b),text);
+  }
 });
 
 test('senza testo: Apri subito, poi le sezioni senza doppioni, prima il workspace attivo',()=>{
@@ -42,7 +52,6 @@ test('senza testo: Apri subito, poi le sezioni senza doppioni, prima il workspac
   assert.deepEqual(groups[0].items.map(x=>x.id),[2,4]);
   const tabs=groups.find(g=>g.id==='tabs');
   assert.deepEqual(tabs.items.map(x=>x.id),[3,1]); // Sviluppo prima di Studio, niente scheda 2 (è in Apri subito)
-  assert.equal(tabs.split,1); // riga "Altri workspace" prima di Studio
   assert.equal(groups.find(g=>g.id==='links').items[0].id,6); // fissati prima
 });
 
@@ -69,14 +78,13 @@ test('dove cercare: solo il workspace attivo, o una sezione sola',()=>{
   assert.deepEqual(forced.map(g=>g.id),['commands']);
 });
 
-test('sezioni chiuse e "mostra tutti"',()=>{
+test('"mostra tutti"',()=>{
   const many=Array.from({length:30},(_,i)=>({id:100+i,sec:'tabs',kind:'tab',label:'Scheda '+i,ws:'Sviluppo'}));
   let groups=buildGroups(many,'scheda',{active:'Sviluppo',dynamic:()=>[]});
   const tabs=groups.find(g=>g.id==='tabs');
   assert.equal(tabs.shown.length,5);assert.equal(tabs.more,30-5-3);
-  groups=buildGroups(many,'scheda',{active:'Sviluppo',expanded:['tabs'],collapsed:['now'],dynamic:()=>[]});
+  groups=buildGroups(many,'scheda',{active:'Sviluppo',expanded:['tabs'],dynamic:()=>[]});
   assert.equal(groups.find(g=>g.id==='tabs').shown.length,27);
-  assert.ok(!flatten(groups).some(f=>f.group==='now'));
 });
 
 test('Alt+1…9: fast link; il resto di Alt come prima',()=>{

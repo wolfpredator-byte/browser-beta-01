@@ -339,9 +339,8 @@
        hint('Per le frasi scritte nella barra degli indirizzi e nella Home. Le ricerche rapide dei progetti non cambiano.')),
      // Beta 0.38: command center (F1, Ctrl+Shift+P).
      section('Command center',
-       row('Stile',selectBox([['board','Bacheca: tessere e card'],['ring','Anello: sezioni attorno alla ricerca']],s.commandCenter?.style||'board',style=>act('ccSetStyle',{style}))),
        checkRow('Suggerimenti di ricerca dal motore scelto',s.commandCenter?.webSuggestions!==false,enabled=>act('ccSetWebSuggestions',{enabled})),
-       hint('Si apre con F1 o Ctrl+Shift+P. Lo stile si cambia anche dal pulsante in alto nel command center. I suggerimenti mandano al motore di ricerca quello che scrivi (dopo 2 lettere), come fa la barra di Chrome; gli indirizzi e i percorsi non partono mai.')),
+       hint('Si apre con F1 o Ctrl+Shift+P. I suggerimenti mandano al motore di ricerca quello che scrivi (dopo 2 lettere), come fa la barra di Chrome; gli indirizzi e i percorsi non partono mai.')),
      // Beta 0.42: tutorial.
      section('Guida',
        // Un tour lasciato a metà si riprende dal passo salvato; «Ripeti» e «Apri il setup» ricominciano da capo.
