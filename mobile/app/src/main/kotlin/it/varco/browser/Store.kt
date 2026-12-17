@@ -55,7 +55,8 @@ class Store(ctx: Context) {
             l.optJSONArray("workspaces")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { w ->
                 w.optString("name") to (if (w.has("color")) w.optInt("color") else null) } } ?: emptyList(),
             l.optString("lastTarget", "tab"), l.optLong("lastContact"), l.optString("relay"), l.optString("relaySince"),
-            l.optString("syncBm"), l.optString("syncPw"), l.optInt("sentBmRev", -1), l.optInt("sentPwRev", -1))
+            l.optString("syncBm"), l.optString("syncPw"), l.optInt("sentBmRev", -1), l.optInt("sentPwRev", -1),
+            l.optString("pcTheme"), l.optString("pcMode"))
     }
 
     private fun read(o: JSONObject, s: BrowserState) {
@@ -71,6 +72,7 @@ class Store(ctx: Context) {
             s.settings.updateUrl = it.optString("updateUrl")
             s.settings.updateTold = it.optString("updateTold")
             s.settings.adblock = it.optBoolean("adblock", true)
+            s.settings.followPc = it.optBoolean("followPc", false)
         }
         o.optJSONArray("workspaces")?.let { a ->
             for (i in 0 until a.length()) {
@@ -133,7 +135,7 @@ class Store(ctx: Context) {
             .put("settings", JSONObject().put("theme", s.settings.theme).put("searchEngine", s.settings.searchEngine).put("desktopSite", s.settings.desktopSite)
                 .put("mode", s.settings.mode).put("bar", s.settings.bar).put("shrinkBar", s.settings.shrinkBar)
                 .put("updateChecked", s.settings.updateChecked).put("updateVersion", s.settings.updateVersion)
-                .put("updateUrl", s.settings.updateUrl).put("updateTold", s.settings.updateTold).put("adblock", s.settings.adblock))
+                .put("updateUrl", s.settings.updateUrl).put("updateTold", s.settings.updateTold).put("adblock", s.settings.adblock).put("followPc", s.settings.followPc))
             .put("workspaces", JSONArray().apply { s.workspaces.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("color", it.color)) } })
             .put("tabs", JSONArray().apply {
                 s.tabs.forEach { put(JSONObject().put("id", it.id).put("workspace", it.workspace).put("url", it.url).put("title", it.title).put("lastUsed", it.lastUsed)) }
@@ -146,6 +148,7 @@ class Store(ctx: Context) {
                     .put("secret", l.secret).put("deviceId", l.deviceId).put("lastHost", l.lastHost).put("lastTarget", l.lastTarget)
                     .put("lastContact", l.lastContact).put("relay", l.relay).put("relaySince", l.relaySince)
                     .put("syncBm", l.syncBm).put("syncPw", l.syncPw).put("sentBmRev", l.sentBmRev).put("sentPwRev", l.sentPwRev)
+                    .put("pcTheme", l.pcTheme).put("pcMode", l.pcMode)
                     .put("workspaces", JSONArray().apply { l.workspaces.forEach { (n, c) -> put(JSONObject().put("name", n).apply { if (c != null) put("color", c) }) } })
             } ?: JSONObject.NULL)
         o.put("outbox", JSONArray().apply { s.outbox.forEach { put(JSONObject().put("id", it.id).put("url", it.url).put("title", it.title)

@@ -65,7 +65,6 @@ enum class Screen { TABS, PC, PAIR, SETTINGS, THEMES, BOOKMARKS, PASSWORDS, HIST
  */
 class MainActivity : Activity(), Pages.Listener, Link.Listener {
     internal lateinit var state: BrowserState
-    private lateinit var store: Store
     internal lateinit var pages: Pages
     internal lateinit var link: Link
     internal lateinit var vault: Vault
@@ -118,12 +117,15 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setDecorFitsSystemWindows(false)
-        store = Store(this)
-        state = store.load()
+        // Beta 0.53: stato, password e collegamento li condivide anche «Manda al PC» dal Condividi.
+        Shared.init(this, this)
+        state = Shared.state
+        vault = Shared.vault
+        link = Shared.link
+        link.listener = this
+        followedLook()?.let { (th, mode) -> state.settings.theme = th.id; state.settings.mode = mode }
         ui.use(Themes.byId(state.settings.theme), state.settings.mode)
         pages = Pages(this, state, this)
-        vault = Vault(this).apply { load() }
-        link = Link(state, vault, this)
         ads.enabled = state.settings.adblock
         ads.offSites = state.adOff.toSet()
         pages.ads = ads
@@ -163,6 +165,8 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         resumed = true
         pages.resumeAll()
         if (staleWhilePaused) { staleWhilePaused = false; show() }
+        link.listener = this
+        takeParked()
         link.startPolling()
         if (System.currentTimeMillis() - state.settings.updateChecked >= UpdateRules.EVERY_MS) checkUpdate(manual = false)
         // Le liste degli annunci: appena caricate quelle salvate si vede se sono da rinnovare.
@@ -173,6 +177,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         try { unregisterReceiver(downloadDone) } catch (_: Exception) { }
         handler.removeCallbacksAndMessages(null)
         link.stopPolling()
+        if (link.listener === this) link.listener = Shared.Parked
         pages.destroyAll()
         super.onDestroy()
     }
@@ -486,6 +491,22 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         if (line != null) {
             homeContent.addView(View(this).apply { setBackgroundColor(c.edge2) }, ui.lp(ui.MATCH, dp(1)).apply { topMargin = dp(14); bottomMargin = dp(4) })
             homeContent.addView(line, ui.lp(ui.MATCH, ui.WRAP).apply { marginStart = -dp(12); marginEnd = -dp(12) })
+        }
+        // Beta 0.53: le schede aperte adesso sul PC (solo in casa), le prime tre; le altre nella pagina del PC.
+        val onPc = if (state.link == null) emptyList() else link.pcTabs
+        if (onPc.isNotEmpty()) {
+            homeContent.addView(ui.group("Sul PC adesso"), ui.lp(ui.MATCH, ui.WRAP).apply { marginStart = -dp(12); marginEnd = -dp(12); topMargin = dp(10) })
+            onPc.take(3).forEach { homeContent.addView(pcTabRow(it), ui.lp(ui.MATCH, ui.WRAP).apply { marginStart = -dp(12); marginEnd = -dp(12) }) }
+            if (onPc.size > 3) homeContent.addView(ui.item(R.drawable.ic_pc, "Tutte le ${onPc.size} schede del PC") { openScreen(Screen.PC) },
+                ui.lp(ui.MATCH, ui.WRAP).apply { marginStart = -dp(12); marginEnd = -dp(12) })
+        }
+    }
+
+    /** Beta 0.53: una scheda aperta sul PC; toccandola si apre qui sul telefono. */
+    internal fun pcTabRow(t: Link.PcTab): View {
+        val host = UrlRules.displayHost(t.url)
+        return ui.item(ui.favicon(pages.siteIcons.of(t.url), host.ifEmpty { t.title }), t.title.ifBlank { host }, listOf(host, t.workspace).filter { it.isNotBlank() }.joinToString(" · ")) {
+            newTab(t.url); say("Aperta dal PC: ${t.title.ifBlank { host }}", R.drawable.ic_pc)
         }
     }
 
@@ -1005,6 +1026,10 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
             fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
             fileCallback = null
         }
+        if (requestCode == FILES_TO_PC && resultCode == RESULT_OK && data != null) {
+            val uris = data.clipData?.let { c -> (0 until c.itemCount).map { c.getItemAt(it).uri } } ?: listOfNotNull(data.data)
+            sendFilesToPc(uris)
+        }
     }
 
     // ------------------------------------------------------------------ indietro e link da altre app
@@ -1251,7 +1276,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
 
     private fun save() {
         handler.removeCallbacks(saveRunnable)
-        try { store.save(state) } catch (_: Exception) { }
+        Shared.save()
     }
 
     // ------------------------------------------------------------------ appunti
@@ -1458,6 +1483,97 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         else if (stack.isEmpty() && state.current()?.url == UrlRules.HOME) buildHome()
     }
 
+    // ------------------------------------------------------------------ testo, file, schede e tema del PC (Beta 0.53)
+
+    /** Ciò che è arrivato dal PC mentre VARCO era chiuso (o in primo piano c'era «Manda al PC»). */
+    private fun takeParked() {
+        val p = Shared.Parked
+        if (p.tabs.isNotEmpty()) { val t = p.tabs.toList(); p.tabs.clear(); onIncoming(t) }
+        if (p.texts.isNotEmpty()) { val t = p.texts.toList(); p.texts.clear(); onIncomingText(t) }
+        if (p.files.isNotEmpty()) { val f = p.files.toList(); p.files.clear(); onFileOffers(f) }
+    }
+
+    override fun onIncomingText(texts: List<String>) {
+        val pcName = state.link?.pcName ?: "PC"
+        val text = texts.last()
+        say("Testo da $pcName: ${text.replace('\n', ' ').take(80)}", R.drawable.ic_notes, action = "Copia" to { copyText("Testo dal PC", text, "Testo copiato") },
+            second = if (Regex("^https?://\\S+$").matches(text.trim())) "Apri" to { newTab(text.trim()) } else null, ms = 12000)
+    }
+
+    override fun onFileOffers(offers: List<Link.FileOffer>) {
+        Shared.offers.removeAll { o -> offers.any { it.id == o.id } }
+        Shared.offers += offers
+        if (stack.lastOrNull() == Screen.PC) refreshScreen()
+        val pcName = state.link?.pcName ?: "PC"
+        val first = offers.first()
+        say(if (offers.size == 1) "$pcName ti manda ${first.name} (${DownloadInfo.size(first.size)})" else "$pcName ti manda ${offers.size} file", R.drawable.ic_downloads,
+            action = if (offers.size == 1) "Scarica" to { downloadOffer(first) } else "Vedi" to { openScreen(Screen.PC) }, ms = 12000)
+    }
+
+    /** Un file offerto dal PC finisce in Download/VARCO. */
+    internal fun downloadOffer(o: Link.FileOffer) {
+        val uri = Files.createDownload(this, o.name, null) ?: return say("Non riesco a creare il file in Download", R.drawable.ic_warning)
+        say("Scarico ${o.name}…", busy = true, ms = 10 * 60_000L)
+        link.fetchFile(o, { (if (uri.scheme == "file") java.io.File(uri.path!!).outputStream() else contentResolver.openOutputStream(uri)) ?: throw IllegalStateException("Download non scrivibile") }, { _, _ -> }) { error ->
+            Files.finishDownload(this, uri, error == null)
+            if (error != null) return@fetchFile say(error, R.drawable.ic_warning, ms = 8000)
+            Shared.offers.removeAll { it.id == o.id }
+            if (stack.lastOrNull() == Screen.PC) refreshScreen()
+            say("${o.name} è in Download/VARCO", R.drawable.ic_check, action = "Apri" to { openUri(uri, contentResolver.getType(uri)) }, ms = 8000)
+        }
+    }
+
+    private fun openUri(uri: Uri, mime: String?) {
+        try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        catch (_: Exception) { say("Nessuna app apre questo file") }
+    }
+
+    /** Gli appunti del telefono al PC (solo in casa). */
+    internal fun sendClipboardToPc() {
+        val text = clipText().trim()
+        if (text.isEmpty()) return say("Negli appunti non c’è testo")
+        say("Mando al PC…", busy = true)
+        link.sendText(text) { error -> if (error == null) say("Testo mandato a ${state.link?.pcName ?: "PC"}", R.drawable.ic_check) else say(error, R.drawable.ic_warning, ms = 8000) }
+    }
+
+    internal fun pickFilesForPc() {
+        val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*").putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        try { @Suppress("DEPRECATION") startActivityForResult(pick, FILES_TO_PC) } catch (_: Exception) { say("Non trovo un’app per scegliere i file") }
+    }
+
+    internal fun sendFilesToPc(uris: List<Uri>) {
+        val files = uris.take(20).mapNotNull { Files.describe(this, it) }
+        if (files.isEmpty()) return say("Non riesco a leggere questi file", R.drawable.ic_warning)
+        val name = if (files.size == 1) files[0].name else "${files.size} file"
+        say("Mando $name al PC…", busy = true, ms = 10 * 60_000L)
+        link.sendFiles(files, { Files.open(this, it) }, { _, _ -> }) { error ->
+            if (error == null) say("$name sul PC, in Download\\VARCO dal telefono", R.drawable.ic_check, ms = 6000) else say(error, R.drawable.ic_warning, ms = 8000)
+        }
+    }
+
+    override fun onPcTabs() {
+        when (stack.lastOrNull()) {
+            Screen.PC -> refreshScreen()
+            null -> if (state.current()?.url == UrlRules.HOME) buildHome()
+            else -> {}
+        }
+    }
+
+    override fun onPcLook() { if (state.settings.followPc) followPc() }
+
+    /** Tema e modalità del PC, se «Uguale al PC» è acceso e il PC li ha detti. Un tema che il telefono non ha lascia quello di adesso. */
+    private fun followedLook(): Pair<VarcoTheme, String>? {
+        val pc = state.link ?: return null
+        if (!state.settings.followPc || pc.pcMode.isEmpty()) return null
+        val th = Themes.ALL.firstOrNull { it.id == pc.pcTheme } ?: Themes.byId(state.settings.theme)
+        return th to (pc.pcMode.takeIf { it in Themes.MODES } ?: state.settings.mode)
+    }
+
+    internal fun followPc() {
+        val (th, mode) = followedLook() ?: return
+        if (th.id != ui.theme.id || mode != ui.mode) setLook(theme = th, mode = mode)
+    }
+
     // ------------------------------------------------------------------ password (Beta 0.33)
 
     private var pwChip: View? = null
@@ -1581,6 +1697,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
     companion object {
         private const val FILE_REQUEST = 42
         private const val PERM_REQUEST = 43
+        private const val FILES_TO_PC = 44
         /** Altezza della barra in basso (dp): i pulsanti da 48, i margini e la linea di caricamento. */
         private const val BAR = 60
     }

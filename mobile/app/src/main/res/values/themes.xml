@@ -11,6 +11,16 @@
     <style name="Theme.Varco.Light" parent="android:Theme.Material.Light.NoActionBar">
         <item name="android:colorAccent">@color/varco_accent</item>
     </style>
+    <!-- Beta 0.53: «Manda al PC» dal Condividi, un pannello sopra l'app da cui arrivi. -->
+    <style name="Theme.Varco.Share" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:backgroundDimEnabled">true</item>
+        <item name="android:windowAnimationStyle">@android:style/Animation.InputMethod</item>
+        <item name="android:colorAccent">@color/varco_accent</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
     <color name="varco_bg">#07070E</color>
     <color name="varco_accent">#7C6CFF</color>
 </resources>

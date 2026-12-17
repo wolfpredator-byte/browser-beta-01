@@ -185,6 +185,24 @@ class Screens(private val m: MainActivity) {
             for (t in state.outbox.toList()) rows += ui.item(ui.icon(R.drawable.ic_clock, 21, ui.c.muted), t.title.ifBlank { UrlRules.displayHost(t.url) }, "${UrlRules.displayHost(t.url)} · ${m.targetLabel(t.target)}",
                 end = ui.iconButton(R.drawable.ic_close, "Togli dalla coda", size = 17) { state.outbox.remove(t); m.scheduleSave(); m.refreshScreen() })
         }
+        // Beta 0.53: file offerti dal PC, le schede aperte là, e testo e file da mandare (solo sulla Wi-Fi di casa).
+        if (Shared.offers.isNotEmpty()) {
+            rows += ui.group("Dal PC")
+            for (o in Shared.offers.toList()) rows += ui.item(ui.icon(R.drawable.ic_downloads, 21, ui.c.muted), o.name, DownloadInfo.size(o.size),
+                end = ui.button("Scarica") { m.downloadOffer(o) })
+        }
+        rows += ui.group("Manda al PC")
+        rows += ui.item(R.drawable.ic_notes, "Gli appunti", "Il testo copiato sul telefono arriva negli avvisi del PC") { m.sendClipboardToPc() }
+        rows += ui.item(R.drawable.ic_image, "Foto e file", "Finiscono in Download\\VARCO dal telefono") { m.pickFilesForPc() }
+        rows += ui.note("Testo, foto e file passano solo sulla Wi-Fi di casa. Da qualunque app: Condividi → «Manda al PC».")
+        val onPc = m.link.pcTabs
+        if (onPc.isNotEmpty()) {
+            rows += ui.group("Sul PC adesso")
+            onPc.forEach { rows += m.pcTabRow(it) }
+        } else if (link.reachable) {
+            rows += ui.group("Sul PC adesso")
+            rows += ui.note("Nessuna pagina aperta sul PC (quelle in incognito non si vedono mai da qui).")
+        }
         rows += ui.divider()
         rows += ui.item(R.drawable.ic_qr, "Collega di nuovo con un QR") { m.openScreen(Screen.PAIR) }
         rows += ui.item(R.drawable.ic_trash, "Scollega questo PC") {
@@ -226,8 +244,13 @@ class Screens(private val m: MainActivity) {
         val saved = m.vault.live.size
         return page("Impostazioni",
             ui.group("Aspetto"),
-            ui.segmented(listOf("scuro" to "Scuro", "chiaro" to "Chiaro", "oled" to "OLED"), ui.mode) { m.setLook(mode = it) },
+            ui.segmented(listOf("scuro" to "Scuro", "chiaro" to "Chiaro", "oled" to "OLED"), ui.mode) { s.followPc = false; m.setLook(mode = it) },
             ui.item(R.drawable.ic_palette, "Tema", value = ui.theme.label) { m.openScreen(Screen.THEMES) },
+            if (state.link != null) ui.toggle(R.drawable.ic_pc, "Uguale al PC", if (s.followPc) "Tema e modalità seguono il PC" else "Prende tema e modalità del PC", on = s.followPc) {
+                s.followPc = it; m.scheduleSave()
+                if (it) { if (state.link?.pcMode.isNullOrEmpty()) m.say("Li prendo al prossimo contatto col PC, sulla Wi-Fi di casa") else m.followPc() }
+                m.refreshScreen()
+            } else null,
             ui.group("Barra in basso"),
             ui.segmented(listOf("una" to "Schede e menu", "pannello" to "Pannello unico"), s.bar) { m.setLook(bar = it) },
             ui.note(if (s.bar == "pannello") "Un pulsante solo apre schede, comandi e ricerca, come F1 sul PC." else "Indirizzo, schede aperte e menu, ognuno col suo pulsante."),
@@ -373,7 +396,7 @@ class Screens(private val m: MainActivity) {
             background = ui.pressable(0, 14f)
             isSelected = on
             contentDescription = "Tema ${th.label}"
-            setOnClickListener { if (!on) m.setLook(theme = th) }
+            setOnClickListener { if (!on) { m.state.settings.followPc = false; m.setLook(theme = th) } }
         }
     }
 

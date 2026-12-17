@@ -21,6 +21,10 @@ import javax.crypto.spec.SecretKeySpec
  */
 object LinkRules {
     const val HTTP_PORT = 47820
+    /** Beta 0.53: come FILE_CHUNK, MAX_FILE e MAX_TEXT di lib/link-rules.cjs. */
+    const val FILE_CHUNK = 1024 * 1024
+    const val MAX_FILE = 200L * 1024 * 1024
+    const val MAX_TEXT = 20000
     const val DISCOVERY_PORT = 47821
     private const val PREFIX = "varco-link:"
     const val RELAY_MAX_AGE_MS = 13 * 60 * 60 * 1000L

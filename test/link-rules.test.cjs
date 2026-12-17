@@ -104,3 +104,65 @@ test('relay: buste fino a 13 ore, mai due volte, mai troppo lunghe', ()=>{
   assert.equal(link.relaySince,'8Leass06uiRO');
   assert.deepEqual(Object.keys(link.relaySeen),['abcdef12']);
 });
+
+// ── Beta 0.53: testo, file, schede del PC, tema ────────────────────────
+
+test('collegamento 0.53: testo pulito e con un limite', ()=>{
+  assert.equal(r.normalizeText('  ciao\r\nmondo\u0007\t! '),'ciao\nmondo\t!');
+  assert.equal(r.normalizeText('   '),null);
+  assert.equal(r.normalizeText('x'.repeat(r.MAX_TEXT+5)).length,r.MAX_TEXT);
+});
+
+test('collegamento 0.53: nomi di file sicuri per Windows', ()=>{
+  assert.equal(r.fileName('C:\\Users\\x\\foto.jpg'),'foto.jpg');
+  assert.equal(r.fileName('../../segreto.txt'),'segreto.txt');
+  assert.equal(r.fileName('a<b>c:d|e?.png'),'a_b_c_d_e_.png');
+  assert.equal(r.fileName('CON.txt'),'_CON.txt');
+  assert.equal(r.fileName('...'),'file');
+  assert.equal(r.fileName('nome. '),'nome');
+  const long=r.fileName('x'.repeat(300)+'.jpeg');
+  assert.equal(long.length,120);assert.ok(long.endsWith('.jpeg'));
+  assert.equal(r.freeName('foto.jpg',n=>['foto.jpg','foto (1).jpg'].includes(n)),'foto (2).jpg');
+  assert.equal(r.freeName('LEGGIMI',n=>n==='LEGGIMI'),'LEGGIMI (1)');
+});
+
+test('collegamento 0.53: pezzi di file controllati', ()=>{
+  const C=r.FILE_CHUNK;
+  const ok=(size,index,len)=>r.normalizeChunk({id:'abcdef1234',name:'v.mp4',size,index,count:Math.max(1,Math.ceil(size/C)),data:Buffer.alloc(len).toString('base64')});
+  assert.ok(ok(10,0,10));
+  assert.ok(ok(0,0,0),'file vuoto');
+  assert.ok(ok(C+5,0,C));
+  assert.ok(ok(C+5,1,5));
+  assert.equal(ok(C+5,1,6),null,'ultimo pezzo della misura sbagliata');
+  assert.equal(ok(C+5,0,C-1),null);
+  assert.equal(ok(C+5,2,5),null,'pezzo oltre il conto');
+  assert.equal(ok(r.MAX_FILE+1,0,C),null,'troppo grande');
+  assert.equal(r.normalizeChunk({id:'abcdef1234',size:10,index:0,count:2,data:''}),null,'conto sbagliato');
+  assert.equal(r.normalizeChunk({id:'../x',size:0,index:0,count:1,data:''}),null);
+});
+
+test('collegamento 0.53: schede del PC senza incognito, segrete o interne', ()=>{
+  const list=r.pcTabs([
+    {url:'https://a.it/',title:'A',workspace:'Lavoro',lastActive:0},
+    {url:'https://b.it/',title:'B',workspace:'Lavoro',lastActive:1},
+    {url:'https://c.it/',title:'C',workspace:'__incognito__'},
+    {url:'https://vault.bitwarden.com/',workspace:'Lavoro'},
+    {url:'varco://home',isHome:true,workspace:'Lavoro'},
+    {url:'file:///C:/x.pdf',workspace:'Lavoro'},
+  ],{isIncognito:w=>w==='__incognito__',isSecret:u=>u.includes('bitwarden')});
+  assert.deepEqual(list.map(t=>t.url),['https://b.it/','https://a.it/']);
+  assert.deepEqual(Object.keys(list[0]),['url','title','workspace']);
+  assert.notEqual(r.tabsSign(list),r.tabsSign(list.slice(1)));
+  assert.equal(r.tabsSign(list),r.tabsSign(JSON.parse(JSON.stringify(list))));
+});
+
+test('collegamento 0.53: tema del PC e voci in attesa', ()=>{
+  assert.deepEqual(r.lookOf({theme:'lime',mode:'oled',accent:'#fff'}),{theme:'lime',mode:'oled'});
+  assert.deepEqual(r.lookOf({}),{theme:'varco',mode:'scuro'});
+  assert.equal(r.normalizeInboxItem({kind:'text',text:' ciao ',id:'abcdef12'}).text,'ciao');
+  assert.equal(r.normalizeInboxItem({kind:'text',text:' '}),null);
+  assert.equal(r.normalizeInboxItem({kind:'file',id:'abcdef12',name:'x'}),null,'le offerte di file non sopravvivono al riavvio');
+  assert.equal(r.normalizeInboxItem({url:'https://a.it'}).url,'https://a.it');
+  const link=r.normalizeLink({devices:[{id:'a'.repeat(16),key:'raw:x'}],inbox:{['a'.repeat(16)]:[{kind:'text',text:'t'},{url:'https://b.it'},{kind:'file',id:'abcdef12'}]}});
+  assert.equal(link.inbox['a'.repeat(16)].length,2);
+});

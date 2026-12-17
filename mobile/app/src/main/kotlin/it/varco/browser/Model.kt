@@ -33,6 +33,8 @@ class Settings(
     var updateTold: String = "",
     /** Beta 0.52: blocco di annunci e tracker. */
     var adblock: Boolean = true,
+    /** Beta 0.53: tema e modalità seguono quelli del PC. */
+    var followPc: Boolean = false,
 )
 
 /**
@@ -58,6 +60,9 @@ class LinkConfig(
     var syncPw: String = "",
     var sentBmRev: Int = -1,
     var sentPwRev: Int = -1,
+    /** Beta 0.53: il tema del PC all'ultimo contatto, per «Uguale al PC». */
+    var pcTheme: String = "",
+    var pcMode: String = "",
 )
 
 /** Una scheda da mandare al PC. target: tab | window | ask | ws:<nome del workspace>. Resta in coda finché il PC non risponde. */

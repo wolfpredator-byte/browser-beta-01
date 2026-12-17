@@ -4,6 +4,36 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.53.0 — telefono e PC: Condividi, appunti, file, «Sul PC adesso», tema uguale
+
+APK: `dist\VARCO-Android-0.53.0.apk`, da installare **sopra** la versione che hai senza disinstallarla.
+Installer PC: `dist\VARCO Setup 0.53.0.exe`. **Serve anche sul PC**: senza la 0.53 il PC non riceve testo e file e non mostra le sue schede al telefono.
+
+### Cosa cambia
+- **«Manda al PC» dal Condividi di qualunque app** (YouTube, Galleria, Note…). I link arrivano come le schede, anche via internet o in coda. Testo, foto e file passano solo sulla Wi-Fi di casa. Un pannellino in basso mostra l’avanzamento e com’è andata.
+- **Testo dal telefono:** compare negli avvisi del PC con «Copia». Lo mandi dal Condividi, oppure da Il tuo PC → «Gli appunti».
+- **Foto e file dal telefono** (fino a 200 MB ciascuno): finiscono in `Download\VARCO dal telefono`, con «Apri» e «Mostra». Un file con lo stesso nome non sovrascrive mai: diventa `foto (1).jpg`.
+- **Dal PC al telefono:** Impostazioni → Telefono, accanto al telefono, «Manda gli appunti» e «Manda un file…». Sul telefono arriva un avviso con «Copia» o «Scarica». I file vanno in `Download/VARCO`. Le offerte di file valgono finché VARCO resta aperto sul PC.
+- **«Sul PC adesso»:** in Home le prime tre schede aperte sul PC, nella pagina Il tuo PC tutte; toccandone una si apre sul telefono. Funziona solo in casa. Le schede in incognito e le pagine di Bitwarden non compaiono mai.
+- **«Uguale al PC»** (Impostazioni → Aspetto): tema e modalità del telefono seguono quelli del PC. Se scegli a mano un tema o una modalità, si spegne.
+
+### Test da fare
+- [ ] **T485**: da YouTube, Condividi → «Manda al PC»: il video si apre sul PC.
+- [ ] **T486**: dalla Galleria condividi due foto → «Manda al PC»: sono in `Download\VARCO dal telefono`, intere.
+- [ ] **T487**: copia un testo sul telefono, Il tuo PC → «Gli appunti»: sul PC «Copia» lo mette negli appunti.
+- [ ] **T488**: sul PC, Impostazioni → Telefono → «Manda un file…» con un PDF; sul telefono «Scarica», poi «Apri».
+- [ ] **T489**: sul PC «Manda gli appunti»; sul telefono «Copia» e incolla in un’altra app.
+- [ ] **T490**: apri una finestra in incognito sul PC: la sua scheda non compare in «Sul PC adesso»; una scheda normale nuova sì, dopo pochi secondi.
+- [ ] **T491**: accendi «Uguale al PC», cambia tema e modalità sul PC: il telefono li segue.
+- [ ] **T492**: con il telefono fuori dalla Wi-Fi di casa prova a mandare una foto: dice che passa solo in casa; un link invece parte.
+
+**Stato:**
+- **Non provata su un telefono vero**, come la 0.51 e la 0.52. Provata sul PC con Robolectric (codice vero dell’app) collegato al codice vero del PC (`lib/link.cjs`) con Electron finto. Passano tutte le 13 prove, fra cui: un file di 3 pezzi dal telefono al PC e uno dal PC al telefono, identici byte per byte; il secondo file con lo stesso nome; testo nei due sensi; schede del PC senza incognito; tema che segue il PC anche dopo un riavvio; Condividi con link, testo, due file, PC spento e PC non collegato.
+- **Non provati:** il Condividi vero di Android (quali app mostrano «Manda al PC»), il salvataggio vero in `Download/VARCO` (MediaStore), file grandi su una Wi-Fi vera, il PC vero con i suoi avvisi.
+- **Limiti:** testo e file non passano da internet (sarebbero troppo grandi per ntfy). Ciò che il PC manda arriva quando VARCO è aperto sul telefono in casa. Se dal PC mandi un tema che il telefono non ha, il telefono prende solo la modalità.
+
+---
+
 ## Beta 0.52.0 — VARCO per Android: navigare meglio
 
 APK: `dist\VARCO-Android-0.52.0.apk`, da installare **sopra** la versione che hai (0.33 o 0.51) senza disinstallarla.

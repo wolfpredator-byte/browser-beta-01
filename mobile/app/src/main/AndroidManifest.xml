@@ -54,5 +54,30 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- Beta 0.53: «Manda al PC» nel Condividi di qualunque app (link, testo, foto e file). -->
+        <activity
+            android:name=".ShareActivity"
+            android:exported="true"
+            android:label="Manda al PC"
+            android:theme="@style/Theme.Varco.Share"
+            android:excludeFromRecents="true"
+            android:taskAffinity=""
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density">
+            <intent-filter android:label="Manda al PC">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
+                <data android:mimeType="image/*" />
+                <data android:mimeType="video/*" />
+                <data android:mimeType="application/*" />
+                <data android:mimeType="audio/*" />
+                <data android:mimeType="text/*" />
+            </intent-filter>
+            <intent-filter android:label="Manda al PC">
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
     </application>
 </manifest>

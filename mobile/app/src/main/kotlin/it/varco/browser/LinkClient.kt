@@ -87,14 +87,15 @@ class LinkClient {
     }
 
     /** Manda un messaggio cifrato e restituisce la risposta decifrata. */
-    fun post(config: LinkConfig, host: String, port: Int, type: String, fields: JSONObject): JSONObject {
+    /** slow: un pezzo di file (1 MB), che chiede più tempo. */
+    fun post(config: LinkConfig, host: String, port: Int, type: String, fields: JSONObject, slow: Boolean = false): JSONObject {
         val key = LinkRules.deriveKey(LinkRules.fromB64u(config.secret))
         val box = LinkRules.seal(key, config.deviceId, LinkRules.message(type, fields).toString())
         val body = JSONObject().put("d", config.deviceId).put("n", box.n).put("c", box.c).toString().toByteArray()
         val c = URL("http://$host:$port/v1").openConnection() as HttpURLConnection
         try {
             c.connectTimeout = 2500
-            c.readTimeout = 5000
+            c.readTimeout = if (slow) 30000 else 5000
             c.requestMethod = "POST"
             c.doOutput = true
             c.setRequestProperty("Content-Type", "application/json")
