@@ -13,6 +13,9 @@ class Store(ctx: Context) {
     private val file = File(ctx.filesDir, "state.json")
     /** Beta 0.51: l'abbinamento col PC sta da solo, fuori dal backup di Google (contiene il segreto del QR). */
     private val linkFile = File(ctx.filesDir, "link.json")
+    /** Beta 0.52: la cronologia sta da sola: è lunga e cambia spesso, si riscrive solo quando cambia. */
+    private val historyFile = File(ctx.filesDir, "history.json")
+    private var historySign = ""
 
     fun load(): BrowserState {
         val s = BrowserState()
@@ -25,9 +28,21 @@ class Store(ctx: Context) {
         try {
             if (linkFile.exists()) s.link = readLink(JSONObject(linkFile.readText()).optJSONObject("link"))
         } catch (_: Exception) { }
+        try {
+            if (historyFile.exists()) JSONArray(historyFile.readText()).let { a ->
+                for (i in 0 until a.length()) {
+                    val v = a.optJSONArray(i) ?: continue
+                    val url = v.optString(0)
+                    if (UrlRules.isWebUrl(url)) s.history += Visit(url, v.optString(1), v.optLong(2))
+                }
+            }
+        } catch (_: Exception) { }
+        historySign = sign(s)
         s.ensureValid()
         return s
     }
+
+    private fun sign(s: BrowserState) = "${s.history.size}|${s.history.firstOrNull()}|${s.history.lastOrNull()}"
 
     private fun readLink(l: JSONObject?): LinkConfig? {
         val secret = l?.optString("secret").orEmpty()
@@ -55,6 +70,7 @@ class Store(ctx: Context) {
             s.settings.updateVersion = it.optString("updateVersion")
             s.settings.updateUrl = it.optString("updateUrl")
             s.settings.updateTold = it.optString("updateTold")
+            s.settings.adblock = it.optBoolean("adblock", true)
         }
         o.optJSONArray("workspaces")?.let { a ->
             for (i in 0 until a.length()) {
@@ -89,6 +105,24 @@ class Store(ctx: Context) {
         s.bmRev = o.optInt("bmRev")
         s.pwRev = o.optInt("pwRev")
         o.optJSONArray("seenIncoming")?.let { a -> for (i in 0 until a.length()) s.seenIncoming += a.optString(i) }
+        o.optJSONArray("closed")?.let { a ->
+            for (i in 0 until a.length()) {
+                val c = a.optJSONObject(i) ?: continue
+                val url = c.optString("url")
+                if (UrlRules.isWebUrl(url) && c.optString("id").isNotEmpty())
+                    s.closed += ClosedTab(c.optString("id"), url, c.optString("title"), c.optString("workspace"), c.optLong("time"))
+            }
+        }
+        o.optJSONObject("sitePerms")?.let { m ->
+            m.keys().forEach { origin ->
+                val kinds = m.optJSONObject(origin) ?: return@forEach
+                val site = mutableMapOf<String, Boolean>()
+                kinds.keys().forEach { k -> if (k in PermRules.KINDS) site[k] = kinds.optBoolean(k) }
+                if (site.isNotEmpty()) s.sitePerms[origin] = site
+            }
+        }
+        o.optJSONArray("adOff")?.let { a -> for (i in 0 until a.length()) a.optString(i).takeIf { it.isNotEmpty() }?.let { s.adOff += it } }
+        o.optJSONArray("downloads")?.let { a -> for (i in 0 until a.length()) a.optLong(i, -1).takeIf { it >= 0 }?.let { s.downloads += it } }
         s.activeWorkspace = o.optString("activeWorkspace")
         o.optJSONObject("activeTab")?.let { m -> m.keys().forEach { k -> s.activeTab[k] = m.optString(k) } }
     }
@@ -99,7 +133,7 @@ class Store(ctx: Context) {
             .put("settings", JSONObject().put("theme", s.settings.theme).put("searchEngine", s.settings.searchEngine).put("desktopSite", s.settings.desktopSite)
                 .put("mode", s.settings.mode).put("bar", s.settings.bar).put("shrinkBar", s.settings.shrinkBar)
                 .put("updateChecked", s.settings.updateChecked).put("updateVersion", s.settings.updateVersion)
-                .put("updateUrl", s.settings.updateUrl).put("updateTold", s.settings.updateTold))
+                .put("updateUrl", s.settings.updateUrl).put("updateTold", s.settings.updateTold).put("adblock", s.settings.adblock))
             .put("workspaces", JSONArray().apply { s.workspaces.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("color", it.color)) } })
             .put("tabs", JSONArray().apply {
                 s.tabs.forEach { put(JSONObject().put("id", it.id).put("workspace", it.workspace).put("url", it.url).put("title", it.title).put("lastUsed", it.lastUsed)) }
@@ -118,12 +152,21 @@ class Store(ctx: Context) {
                 .put("scroll", it.scroll).put("time", it.time).put("target", it.target)) } })
             .put("seenIncoming", JSONArray(s.seenIncoming))
             .put("bookmarks", SyncRules.bookmarksToJson(s.bookmarks)).put("bmRev", s.bmRev).put("pwRev", s.pwRev)
+            .put("closed", JSONArray().apply { s.closed.forEach { put(JSONObject().put("id", it.id).put("url", it.url).put("title", it.title).put("workspace", it.workspace).put("time", it.time)) } })
+            .put("sitePerms", JSONObject().apply { s.sitePerms.forEach { (origin, kinds) -> put(origin, JSONObject(kinds as Map<*, *>)) } })
+            .put("adOff", JSONArray(s.adOff.toList()))
+            .put("downloads", JSONArray(s.downloads))
+        val sign = sign(s)
+        if (sign != historySign) {
+            write(historyFile, JSONArray().apply { s.history.forEach { put(JSONArray().put(it.url).put(it.title).put(it.time)) } })
+            historySign = sign
+        }
         // Prima l'abbinamento: se il telefono si spegne a metà, quello di state.json vecchio è ancora al suo posto.
         write(linkFile, link)
         write(file, o)
     }
 
-    private fun write(target: File, o: JSONObject) {
+    private fun write(target: File, o: Any) {
         val tmp = File(target.parentFile, target.name + ".tmp")
         tmp.writeText(o.toString())
         if (!tmp.renameTo(target)) { target.delete(); tmp.renameTo(target) }

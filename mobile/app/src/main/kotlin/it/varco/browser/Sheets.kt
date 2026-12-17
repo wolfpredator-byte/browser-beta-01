@@ -94,6 +94,18 @@ class Sheets(private val m: MainActivity) {
         val rows = mutableListOf<View>()
         if (state.link == null) rows += ui.item(R.drawable.ic_pc, "Collega il PC", strong = true) { m.openScreen(Screen.PAIR) }
         else if (onPage) rows += ui.item(R.drawable.ic_pc, "Manda al PC", value = if (m.link.reachable || m.link.relayOk) null else "parte dopo", strong = true) { send(tab) }
+        if (onPage && view != null && pages.errors[tab.id] == null) rows += ui.item(R.drawable.ic_search, "Trova nella pagina", onClick = then { m.startFind() })
+        if (onPage && state.settings.adblock) {
+            val site = AdRules.siteOf(UrlRules.displayHost(tab.url))
+            val n = pages.blocked[tab.id] ?: 0
+            rows += ui.toggle(R.drawable.ic_shield, "Blocca annunci", if (site in state.adOff) "Spento su $site" else if (n > 0) "$site · $n richieste fermate" else "Su $site",
+                on = site !in state.adOff) { on ->
+                if (on) state.adOff -= site else state.adOff += site
+                m.ads.offSites = state.adOff.toSet()
+                m.scheduleSave()
+                m.handler.postDelayed({ m.closeSheet(); m.reloadCurrent() }, 220)
+            }
+        }
         if (onPage) rows += ui.toggle(R.drawable.ic_phone, "Versione desktop", on = state.settings.desktopSite) { on ->
             desktop(on)
             // Un attimo per vedere l'interruttore muoversi, poi la pagina si ricarica.
@@ -101,6 +113,8 @@ class Sheets(private val m: MainActivity) {
         }
         if (rows.isNotEmpty()) rows += ui.divider()
         rows += ui.item(R.drawable.ic_bookmarks, "Preferiti", value = state.liveBookmarks.size.takeIf { it > 0 }?.toString()) { m.openScreen(Screen.BOOKMARKS) }
+        rows += ui.item(R.drawable.ic_history, "Cronologia") { m.openScreen(Screen.HISTORY) }
+        rows += ui.item(R.drawable.ic_downloads, "Download") { m.openScreen(Screen.DOWNLOADS) }
         if (state.link != null) rows += ui.item(R.drawable.ic_pc, "Il tuo PC", value = m.pcState()) { m.openScreen(Screen.PC) }
         rows += ui.item(R.drawable.ic_settings, "Impostazioni", value = m.newerVersion()?.let { "c’è la $it" }) { m.openScreen(Screen.SETTINGS) }
         show(tab.label(), if (onPage) UrlRules.displayHost(tab.url) else state.workspace()?.name, quickRow, rows)
@@ -153,6 +167,10 @@ class Sheets(private val m: MainActivity) {
         val out = mutableListOf<Hit>()
         if (m.hasCopiedLink()) out += Hit(lead(R.drawable.ic_copy, true), "Apri il link copiato", null, strong = true) { m.openCopiedLink() }
         for (b in state.liveBookmarks.take(4)) out += Hit(siteLead(b.url, b.label()), b.label(), UrlRules.displayHost(b.url)) { m.navigate(b.url) }
+        // Beta 0.52: le ultime pagine viste, tranne quella aperta e i preferiti già in elenco.
+        val shown = state.liveBookmarks.take(4).map { it.url }.toSet() + (state.current()?.url ?: "")
+        for (v in HistoryRules.suggest(state.history.filter { it.url !in shown }, "", 3))
+            out += Hit(lead(R.drawable.ic_clock), v.title.ifBlank { UrlRules.displayHost(v.url) }, UrlRules.displayHost(v.url)) { m.navigate(v.url) }
         return out
     }
 
@@ -167,6 +185,9 @@ class Sheets(private val m: MainActivity) {
             .take(2).forEach { t -> out += Hit(lead(R.drawable.ic_tabs), t.label(), "scheda aperta") { m.closeScreens(); m.select(t) } }
         state.liveBookmarks.filter { it.title.lowercase().contains(low) || it.url.lowercase().contains(low) }.take(2)
             .forEach { b -> out += Hit(lead(R.drawable.ic_bookmark), b.label(), UrlRules.displayHost(b.url)) { m.navigate(b.url) } }
+        val known = out.size
+        if (bang == null) HistoryRules.suggest(state.history.filter { v -> state.liveBookmarks.none { it.url == v.url } }, q, if (known >= 3) 1 else 3)
+            .forEach { v -> out += Hit(lead(R.drawable.ic_clock), v.title.ifBlank { UrlRules.displayHost(v.url) }, UrlRules.displayHost(v.url)) { m.navigate(v.url) } }
         if (bang == null) {
             val isAddress = UrlRules.looksLikeAddress(q)
             if (isAddress) out += Hit(lead(R.drawable.ic_forward), q, "vai") { m.navigate(q) }
@@ -189,6 +210,10 @@ class Sheets(private val m: MainActivity) {
         val commands = listOfNotNull(
             if (onPage) Triple(R.drawable.ic_pc, "Manda al PC", toPc) else null,
             Triple(R.drawable.ic_bookmarks, "Preferiti") { m.openScreen(Screen.BOOKMARKS) },
+            Triple(R.drawable.ic_history, "Cronologia") { m.openScreen(Screen.HISTORY) },
+            Triple(R.drawable.ic_downloads, "Download") { m.openScreen(Screen.DOWNLOADS) },
+            if (state.closed.isNotEmpty()) Triple(R.drawable.ic_tab_reopen, "Schede chiuse") { closedTabs() } else null,
+            if (onPage) Triple(R.drawable.ic_search, "Trova nella pagina") { m.startFind() } else null,
             Triple(R.drawable.ic_pc, "Il tuo PC") { m.openScreen(Screen.PC) },
             Triple(R.drawable.ic_settings, "Impostazioni") { m.openScreen(Screen.SETTINGS) },
             Triple(R.drawable.ic_palette, "Tema") { m.openScreen(Screen.THEMES) },
@@ -223,6 +248,7 @@ class Sheets(private val m: MainActivity) {
                 ui.chip("Manda al PC", res = R.drawable.ic_pc) { toPc() },
                 ui.chip(if (starred) "Togli dai preferiti" else "Preferito", res = if (starred) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark, onClick = then { m.toggleBookmark(tab) }),
                 ui.chip("Home", res = R.drawable.ic_home, onClick = then { m.goHome() }),
+                if (pages.viewOf(tab.id) != null && pages.errors[tab.id] == null) ui.chip("Trova", res = R.drawable.ic_search, onClick = then { m.startFind() }) else null,
                 if (pages.viewOf(tab.id)?.canGoForward() == true) ui.chip("Avanti", res = R.drawable.ic_forward, onClick = then { forward(tab) }) else null,
                 ui.chip("Condividi", res = R.drawable.ic_share, onClick = then { m.share(tab) }),
                 ui.chip("Versione desktop", res = R.drawable.ic_phone, selected = state.settings.desktopSite, onClick = then { desktop(!state.settings.desktopSite); m.reloadCurrent() }),
@@ -259,6 +285,115 @@ class Sheets(private val m: MainActivity) {
         for ((name, color) in others) rows += place(name, color)
         rows += ui.note("Tieni premuto il pulsante ${if (state.settings.bar == "pannello") "in basso a destra" else "del menu"} per mandarla subito con l’ultima scelta.")
         show("Manda a ${pc.pcName}", tab.label(), rows = rows)
+    }
+
+    // ------------------------------------------------------------------ tenere premuto (Beta 0.52)
+
+    /** Link, immagine o tutti e due (un'immagine dentro un link). */
+    fun longPress(tab: Tab, link: String?, image: String?) {
+        val webLink = link?.takeIf(UrlRules::isWebUrl)
+        val webImage = image?.takeIf(UrlRules::isWebUrl)
+        val rows = mutableListOf<View>()
+        if (webLink != null) {
+            rows += ui.item(R.drawable.ic_tab_new, "Apri in una scheda dietro", onClick = then { m.openBehind(webLink) })
+            val pc = state.link
+            rows += if (pc != null) ui.item(R.drawable.ic_pc, "Manda al PC", value = m.targetLabel(pc.lastTarget), strong = true, onClick = then { m.sendUrlToPc(webLink) })
+                else ui.item(R.drawable.ic_pc, "Collega il PC per mandarlo", onClick = then { m.openScreen(Screen.PAIR) })
+            rows += ui.item(R.drawable.ic_copy, "Copia il link", onClick = then { m.copyText("link", webLink, "Link copiato") })
+            rows += ui.item(R.drawable.ic_share, "Condividi il link", onClick = then { m.shareText(webLink) })
+        }
+        if (webImage != null) {
+            if (rows.isNotEmpty()) rows += ui.group("Immagine")
+            rows += ui.item(R.drawable.ic_image, "Apri l’immagine dietro", onClick = then { m.openBehind(webImage) })
+            rows += ui.item(R.drawable.ic_downloads, "Scarica l’immagine", onClick = then { pages.download(webImage, mime = null) })
+            rows += ui.item(R.drawable.ic_copy, "Copia l’indirizzo dell’immagine", onClick = then { m.copyText("immagine", webImage, "Indirizzo copiato") })
+        } else if (image != null && webLink == null) {
+            rows += ui.note("Questa immagine è dentro la pagina e non ha un indirizzo: non si può aprire né scaricare da qui.")
+        }
+        if (rows.isEmpty()) return
+        val title = when {
+            webLink != null -> UrlRules.displayHost(webLink)
+            else -> "Immagine"
+        }
+        show(title, (webLink ?: webImage)?.let { it.removePrefix("https://").removePrefix("http://").take(80) }, rows = rows)
+    }
+
+    // ------------------------------------------------------------------ permessi dei siti (Beta 0.52)
+
+    /**
+     * La domanda di un sito: Consenti / Non consentire, con «Ricorda per questo sito» acceso.
+     * Chiudere il pannello vuol dire no, senza ricordarlo. Restituisce come toglierla se il sito smette di aspettare.
+     */
+    fun askPermission(origin: String, kinds: List<String>, answer: (allow: Boolean, remember: Boolean) -> Unit): () -> Unit {
+        val host = SyncRules.hostOf(origin)
+        var remember = true
+        var answered = false
+        val reply = { allow: Boolean, rem: Boolean -> if (!answered) { answered = true; answer(allow, rem) } }
+        val icon = permIcon(kinds.first())
+        val rows = listOf(
+            ui.row(ui.icon(icon, 22, ui.c.accentInk).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(14) },
+                ui.label("$host vuole usare ${PermRules.sentence(kinds)}.", 15.5f).apply { setLineSpacing(0f, 1.25f); layoutParams = ui.lp(0, ui.WRAP, 1f) }).apply { setPadding(dp(14), dp(6), dp(12), dp(8)) },
+            ui.toggle(R.drawable.ic_check, "Ricorda per questo sito", "Si cambia nelle Impostazioni", on = true) { remember = it },
+            ui.row().apply {
+                setPadding(dp(4), dp(12), dp(4), dp(4))
+                addView(View(m), ui.lp(0, 1, 1f))
+                addView(ui.button("Non consentire") { reply(false, remember); m.closeSheet() })
+                addView(ui.button("Consenti", primary = true) { reply(true, remember); m.closeSheet() }, ui.lp(ui.WRAP, ui.WRAP).apply { marginStart = dp(8) })
+            },
+        )
+        val content = ui.column(head(kinds.mapIndexed { i, k -> if (i == 0) PermRules.name(k) else PermRules.name(k).lowercase() }.joinToString(" e "), host))
+        content.addView(ui.scroll(ui.column(*rows.toTypedArray())), ui.lp(ui.MATCH, ui.WRAP, 1f))
+        m.openSheet(content, "Permesso per $host", onClose = { reply(false, false) })
+        return { if (!answered) { answered = true; if (content.isAttachedToWindow) m.closeSheet() } }
+    }
+
+    internal fun permIcon(kind: String) = when (kind) { "camera" -> R.drawable.ic_camera; "mic" -> R.drawable.ic_mic; else -> R.drawable.ic_location }
+
+    // ------------------------------------------------------------------ schede chiuse, cronologia e download (Beta 0.52)
+
+    fun closedTabs() {
+        if (state.closed.isEmpty()) return m.say("Nessuna scheda chiusa di recente")
+        val rows = state.closed.take(15).map { c ->
+            val ws = state.workspace(c.workspace)
+            ui.item(siteLead(c.url, c.title), c.title.ifBlank { UrlRules.displayHost(c.url) },
+                UrlRules.displayHost(c.url) + if (ws != null && ws.id != state.activeWorkspace) " · ${ws.name}" else "", onClick = then { m.reopen(c) })
+        }.toMutableList<View>()
+        rows += ui.item(R.drawable.ic_trash, "Dimentica queste schede", onClick = then { state.closed.clear(); m.scheduleSave(); m.refreshScreen() })
+        show("Schede chiuse", "Si riaprono dove erano", rows = rows)
+    }
+
+    fun visitOptions(v: Visit) {
+        val host = UrlRules.displayHost(v.url)
+        show(v.title.ifBlank { host }, host, rows = listOf(
+            ui.item(R.drawable.ic_tab_new, "Apri in una scheda dietro", onClick = then { m.openBehind(v.url) }),
+            ui.item(R.drawable.ic_copy, "Copia il link", onClick = then { m.copyText("link", v.url, "Link copiato") }),
+            ui.item(R.drawable.ic_close, "Togli dalla cronologia", onClick = then { HistoryRules.removeVisit(state.history, v); m.scheduleSave(); m.refreshScreen() }),
+            ui.item(R.drawable.ic_trash, "Togli tutto $host", onClick = then { HistoryRules.removeSite(state.history, host); m.scheduleSave(); m.refreshScreen(); m.say("Tolte le pagine di $host") }),
+        ))
+    }
+
+    fun clearHistory() {
+        val now = System.currentTimeMillis()
+        fun clear(from: Long, text: String) { HistoryRules.removeSince(state.history, from); m.scheduleSave(); m.refreshScreen(); m.say(text) }
+        show("Cancella la cronologia", "Schede aperte, preferiti e password non si toccano", rows = listOf(
+            ui.item(R.drawable.ic_clock, "Ultima ora", onClick = then { clear(now - 3600_000, "Tolta l’ultima ora") }),
+            ui.item(R.drawable.ic_clock, "Oggi", onClick = then { clear(HistoryRules.startOfDay(now), "Tolta la cronologia di oggi") }),
+            ui.item(R.drawable.ic_trash, "Tutta", onClick = { confirm("Cancellare tutta la cronologia?", "Le pagine viste non si recuperano.", "Cancella") {
+                state.history.clear(); state.closed.clear(); m.scheduleSave(); m.refreshScreen(); m.say("Cronologia cancellata") } }),
+        ))
+    }
+
+    fun downloadOptions(d: DownloadInfo) {
+        val rows = mutableListOf<View>()
+        if (d.done) rows += ui.item(R.drawable.ic_external, "Apri", onClick = then { m.openDownload(d) })
+        if (UrlRules.isWebUrl(d.url)) rows += ui.item(R.drawable.ic_copy, "Copia l’indirizzo", onClick = then { m.copyText("link", d.url, "Indirizzo copiato") })
+        rows += ui.item(R.drawable.ic_close, "Togli dall’elenco", "Il file resta in Download", onClick = then { state.downloads.remove(d.id); m.scheduleSave(); m.refreshScreen() })
+        rows += ui.item(R.drawable.ic_trash, if (d.running) "Annulla il download" else "Elimina il file", onClick = {
+            confirm(if (d.running) "Annullare il download?" else "Eliminare ${d.title}?", if (d.running) "Ciò che è già arrivato si cancella." else "Il file si cancella dal telefono e non si recupera.", if (d.running) "Annulla il download" else "Elimina") {
+                m.downloadManager.remove(d.id); state.downloads.remove(d.id); m.scheduleSave(); m.refreshScreen()
+            }
+        })
+        show(d.title, d.sub(), rows = rows)
     }
 
     // ------------------------------------------------------------------ opzioni di schede, preferiti, workspace

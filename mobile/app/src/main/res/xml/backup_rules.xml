@@ -5,4 +5,7 @@
     <exclude domain="file" path="link.json.tmp"/>
     <exclude domain="file" path="passwords.bin"/>
     <exclude domain="file" path="passwords.bin.tmp"/>
+    <!-- Beta 0.52: le pagine visitate restano sul telefono -->
+    <exclude domain="file" path="history.json"/>
+    <exclude domain="file" path="history.json.tmp"/>
 </full-backup-content>

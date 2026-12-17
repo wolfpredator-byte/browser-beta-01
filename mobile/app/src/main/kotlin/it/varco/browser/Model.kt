@@ -31,6 +31,8 @@ class Settings(
     var updateUrl: String = "",
     /** La versione per cui l'avviso è già comparso: lo mostra una volta sola. */
     var updateTold: String = "",
+    /** Beta 0.52: blocco di annunci e tracker. */
+    var adblock: Boolean = true,
 )
 
 /**
@@ -100,6 +102,24 @@ class BrowserState {
         val (known, fresh) = merged.partition { it.url in order }
         bookmarks.clear()
         bookmarks += fresh.sortedByDescending { it.at } + known.sortedBy { order[it.url] }
+    }
+    /** Beta 0.52: pagine visitate (in history.json), schede chiuse, risposte dei siti, siti senza blocco annunci, download avviati. */
+    val history = mutableListOf<Visit>()
+    val closed = mutableListOf<ClosedTab>()
+    val sitePerms = mutableMapOf<String, MutableMap<String, Boolean>>()
+    val adOff = mutableSetOf<String>()
+    val downloads = mutableListOf<Long>()
+
+    /** Beta 0.52: riapre una scheda chiusa, dopo quella aperta, nel suo workspace se c'è ancora. */
+    fun reopen(c: ClosedTab, now: Long = System.currentTimeMillis()): Tab {
+        closed.removeAll { it.id == c.id }
+        tabs.firstOrNull { it.id == c.id }?.let { select(it, now); return it }
+        val ws = if (workspace(c.workspace) != null) c.workspace else activeWorkspace
+        val tab = Tab(c.id, ws, c.url, c.title, now)
+        val after = tabs.indexOfFirst { it.id == activeTab[ws] }
+        if (after >= 0) tabs.add(after + 1, tab) else tabs += tab
+        select(tab, now)
+        return tab
     }
     val workspaces = mutableListOf<Workspace>()
     val tabs = mutableListOf<Tab>()

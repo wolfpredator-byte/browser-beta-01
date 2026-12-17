@@ -4,6 +4,41 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.52.0 — VARCO per Android: navigare meglio
+
+APK: `dist\VARCO-Android-0.52.0.apk`, da installare **sopra** la versione che hai (0.33 o 0.51) senza disinstallarla.
+Installer PC: `dist\VARCO Setup 0.52.0.exe`. Sul PC cambia solo il numero di versione.
+
+### Cosa cambia
+- **Tenere premuto un link o un’immagine:** apri in una scheda dietro, manda al PC, copia, condividi, scarica l’immagine.
+- **Trova nella pagina** (menu): una barra in basso con «2 di 4» e le frecce.
+- **Cronologia** (menu): pagine divise per giorno, con ricerca. Togli una pagina, un sito intero, l’ultima ora, oggi o tutto. Sta solo sul telefono e non va nel backup di Google.
+- **La ricerca suggerisce le pagine già viste**, anche a campo vuoto.
+- **Schede chiuse di recente:** pulsante in alto nella griglia delle schede, o dalla Cronologia. Le ultime cinque tornano anche con la loro cronologia Indietro.
+- **Download** (menu): elenco con avanzamento. Puoi aprire, togliere dall’elenco o eliminare il file. Un avviso dice quando un download è finito.
+- **Blocco di annunci e tracker:** usa le stesse liste del PC, ma solo le regole per dominio. Si spegne per un sito dal menu. Le liste (circa 100.000 domini) si scaricano una volta a settimana solo su Wi-Fi, oppure con Impostazioni → «Aggiorna».
+- **Fotocamera, microfono e posizione:** quando un sito li chiede, VARCO domanda prima a te. Le risposte da ricordare si vedono e si tolgono in Impostazioni → Permessi dei siti. La prima volta lo chiede anche Android.
+
+### Test da fare
+- [ ] **T476**: tieni premuto un link → «Apri in una scheda dietro», poi «Apri» nell’avviso.
+- [ ] **T477**: tieni premuto un link → «Manda al PC»: si apre sul PC.
+- [ ] **T478**: tieni premuta un’immagine → «Scarica l’immagine», poi menu → Download → aprila.
+- [ ] **T479**: menu → «Trova nella pagina», scrivi una parola, usa le frecce, chiudi con Indietro.
+- [ ] **T480**: menu → Cronologia: cerca una pagina di ieri e aprila; prova «Togli tutto il sito».
+- [ ] **T481**: chiudi una scheda, aspetta che l’avviso sparisca, poi riaprila da Schede → pulsante in alto: Indietro funziona ancora.
+- [ ] **T482**: apri un sito pieno di pubblicità, poi spegni il blocco per quel sito dal menu e confronta.
+- [ ] **T483**: su un sito di videochiamate (es. una prova della webcam), consenti fotocamera e microfono; ricarica: non lo chiede più.
+- [ ] **T484**: su una mappa chiedi la posizione e rispondi «Non consentire»; poi togli la risposta in Impostazioni → Permessi dei siti.
+
+**Stato:**
+- **Non provata su un telefono vero**, come la 0.51. Le schermate nuove e le loro regole sono provate sul PC con Robolectric, che usa il codice vero dell’app ma non mostra i siti. Passano tutte le 11 prove: quelle della 0.51 e quelle nuove.
+- Il blocco annunci è provato con le liste vere scaricate dal CDN: 99.748 domini, 10.000 controlli in 27 ms. Una richiesta pubblicitaria passata dalla pagina viene fermata e contata.
+- **Non provati:** pressione lunga vera sui siti, «Trova» dentro una pagina vera, download reali, la domanda di permesso di Android, il blocco annunci sui siti veri.
+- **Limiti:** il blocco è meno completo di quello del PC: niente regole sugli indirizzi e niente filtri dentro la pagina, quindi gli annunci serviti dal sito stesso restano. Notifiche dei siti e contenuti protetti restano negati come prima.
+- **Nuovi permessi Android nell’APK:** fotocamera, microfono e posizione. Si usano solo dopo il tuo «Consenti».
+
+---
+
 ## Beta 0.51.0 — VARCO per Android rifatto: interfaccia nuova, invii sinceri, avviso di aggiornamento
 
 APK: `dist\VARCO-Android-0.51.0.apk`, da installare **sopra** la 0.33 senza disinstallarla: schede, preferiti, password e collegamento col PC restano.

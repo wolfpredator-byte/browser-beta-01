@@ -18,6 +18,12 @@ import android.os.Environment
 import android.os.Message
 import android.view.View
 import android.webkit.CookieManager
+import android.webkit.GeolocationPermissions
+import android.webkit.PermissionRequest
+import android.webkit.WebResourceResponse
+import java.io.ByteArrayInputStream
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicReference
 import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
@@ -51,6 +57,19 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
         fun onLoginField(tab: Tab, view: WebView, focused: Boolean)
         /** Beta 0.33: hai appena fatto un accesso (o, con password vuota, scritto solo il nome utente). */
         fun onLoginSubmitted(tab: Tab, view: WebView, username: String, password: String)
+        /** Beta 0.52: una pagina nuova nella cronologia della scheda (non le ricariche). */
+        fun onVisited(tab: Tab, url: String)
+        /** Beta 0.52: hai tenuto premuto sulla pagina. true se VARCO ha un menu per ciò che c'è sotto il dito. */
+        fun onLongPress(tab: Tab, view: WebView): Boolean
+        /** Beta 0.52: risultati di «Trova nella pagina» (active parte da 0). */
+        fun onFound(tab: Tab, active: Int, count: Int)
+        /** Beta 0.52: un download è partito (id del DownloadManager). */
+        fun onDownload(id: Long, name: String, quiet: Boolean)
+        /**
+         * Beta 0.52: un sito chiede fotocamera, microfono o posizione (kinds di PermRules).
+         * answer(i permessi concessi) va chiamata una volta sola; cancel dice che il sito non aspetta più.
+         */
+        fun onSitePermission(tab: Tab, origin: String, kinds: List<String>, answer: (List<String>) -> Unit, cancel: (Runnable) -> Unit)
     }
 
     /** Lo script delle password (res/raw/varco_passwords.js), letto una volta. */
@@ -78,6 +97,11 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
     private val sleeping = HashMap<String, Bundle>()
     val thumbs = HashMap<String, Bitmap>()
     val siteIcons = Icons(activity)
+    /** Beta 0.52: il blocco annunci, e quante richieste ha fermato nella pagina aperta di ogni scheda. */
+    var ads: AdBlock? = null
+    val blocked = ConcurrentHashMap<String, Int>()
+    /** Beta 0.52: schede chiuse di cui si tiene la cronologia, per riaprirle com'erano (le ultime CLOSED_KEPT). */
+    private val closedKept = ArrayDeque<String>()
     /** Beta 0.51: perché la pagina di una scheda non si vede. */
     enum class Problem { OFFLINE, HOST, TIMEOUT, CERTIFICATE, CRASH, OTHER }
     class PageError(val problem: Problem, val url: String, val at: Long = android.os.SystemClock.uptimeMillis())
@@ -161,8 +185,26 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
     fun destroy(id: String) {
         awake.remove(id)?.destroyQuietly()
         sleeping.remove(id)
-        thumbs.remove(id); progress.remove(id); errors.remove(id); restore.remove(id)
+        thumbs.remove(id); progress.remove(id); errors.remove(id); restore.remove(id); blocked.remove(id)
     }
+
+    /** Beta 0.52: la scheda è chiusa davvero, ma la sua cronologia resta per «Schede chiuse» (solo le ultime, poi si libera). */
+    fun keepClosed(id: String) {
+        awake.remove(id)?.let { v -> Bundle().also { b -> if (v.saveState(b) != null) sleeping[id] = b }; v.destroyQuietly() }
+        thumbs.remove(id); progress.remove(id); errors.remove(id); restore.remove(id); blocked.remove(id)
+        closedKept.remove(id)
+        closedKept.addLast(id)
+        while (closedKept.size > CLOSED_KEPT) sleeping.remove(closedKept.removeFirst())
+    }
+
+    /** Beta 0.52: cerca nella pagina (testo vuoto = togli i segni). */
+    fun find(tab: Tab, text: String) {
+        val v = awake[tab.id] ?: return
+        if (text.isEmpty()) { v.clearMatches(); listener.onFound(tab, 0, 0) } else v.findAllAsync(text)
+    }
+
+    fun findNext(tab: Tab, forward: Boolean) { awake[tab.id]?.findNext(forward) }
+    fun findClear(tab: Tab?) { tab?.let { awake[it.id]?.clearMatches() } }
 
     fun destroyAll() { awake.keys.toList().forEach { awake.remove(it)?.destroyQuietly() } }
 
@@ -242,7 +284,21 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
         CookieManager.getInstance().setAcceptThirdPartyCookies(v, true)
         v.addJavascriptInterface(PwBridge(tab, v), "VarcoPw")
         v.setOnScrollChangeListener { _, _, y, _, before -> listener.onPageScroll(tab, y, before) }
+        v.setOnLongClickListener { awake[tab.id] === v && listener.onLongPress(tab, v) }
+        v.setFindListener { active, count, done -> if (done) listener.onFound(tab, active, count) }
+        // Il sito della pagina aperta: le richieste lo leggono da un altro thread.
+        val pageHost = AtomicReference(hostOf(tab.url))
         v.webViewClient = object : WebViewClient() {
+            /** Beta 0.52: le richieste verso i domini di annunci e tracker, da altri siti, non partono. */
+            override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                if (request.isForMainFrame) return null
+                val ads = ads ?: return null
+                val host = request.url.host ?: return null
+                if (!ads.blocks(host, pageHost.get())) return null
+                blocked.merge(tab.id, 1, Int::plus)
+                return WebResourceResponse("text/plain", "utf-8", 403, "Blocked", emptyMap(), ByteArrayInputStream(ByteArray(0)))
+            }
+
             override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
                 if (!request.isForMainFrame || tab.url == UrlRules.HOME) return
                 val why = error.description?.toString().orEmpty()
@@ -290,6 +346,8 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
                 started = url
+                pageHost.set(hostOf(url))
+                blocked.remove(tab.id)
                 // Alla Home la pagina di prima resta dietro: non deve riprendersi la scheda da sola.
                 if (tab.url == UrlRules.HOME || url.startsWith("chrome-error:")) return
                 // Subito dopo un errore Android può annunciare la pagina d'errore con lo stesso indirizzo: non lo cancella.
@@ -312,7 +370,12 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
             }
 
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
-                if (UrlRules.isWebUrl(url) && tab.url != UrlRules.HOME) { tab.url = url; listener.onPageChanged(tab) }
+                if (UrlRules.isWebUrl(url) && tab.url != UrlRules.HOME) {
+                    pageHost.set(hostOf(url))
+                    tab.url = url
+                    if (!isReload) listener.onVisited(tab, url)
+                    listener.onPageChanged(tab)
+                }
             }
         }
         v.webChromeClient = object : WebChromeClient() {
@@ -336,6 +399,41 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
                 return true
             }
 
+            /** Beta 0.52: fotocamera e microfono (il resto, come i contenuti protetti, resta negato come prima). */
+            override fun onPermissionRequest(request: PermissionRequest) {
+                val kinds = request.resources.mapNotNull {
+                    when (it) {
+                        PermissionRequest.RESOURCE_VIDEO_CAPTURE -> "camera"
+                        PermissionRequest.RESOURCE_AUDIO_CAPTURE -> "mic"
+                        else -> null
+                    }
+                }.distinct()
+                val origin = request.origin?.let { o -> SyncRules.originOf(o.toString()) }.orEmpty()
+                if (kinds.isEmpty() || origin.isEmpty() || awake[tab.id] !== v) return request.deny()
+                var answered = false
+                listener.onSitePermission(tab, origin, kinds, { allowed ->
+                    if (answered) return@onSitePermission
+                    answered = true
+                    val res = allowed.map { if (it == "camera") PermissionRequest.RESOURCE_VIDEO_CAPTURE else PermissionRequest.RESOURCE_AUDIO_CAPTURE }
+                    try { if (res.isEmpty()) request.deny() else request.grant(res.toTypedArray()) } catch (_: Exception) { }
+                }) { cancel -> cancels[request] = cancel }
+            }
+
+            private val cancels = HashMap<PermissionRequest, Runnable>()
+            override fun onPermissionRequestCanceled(request: PermissionRequest) { cancels.remove(request)?.run() }
+
+            override fun onGeolocationPermissionsShowPrompt(origin: String, callback: GeolocationPermissions.Callback) {
+                val o = SyncRules.originOf(origin)
+                if (o.isEmpty() || awake[tab.id] !== v) return callback.invoke(origin, false, false)
+                var answered = false
+                listener.onSitePermission(tab, o, listOf("location"), { allowed ->
+                    if (!answered) { answered = true; callback.invoke(origin, allowed.isNotEmpty(), false) }
+                }) { cancel -> geoCancel = cancel }
+            }
+
+            private var geoCancel: Runnable? = null
+            override fun onGeolocationPermissionsHidePrompt() { geoCancel?.run(); geoCancel = null }
+
             override fun onShowCustomView(view: View, callback: CustomViewCallback) = listener.onFullscreen(view, callback)
             override fun onHideCustomView() = listener.onFullscreen(null, null)
 
@@ -355,7 +453,7 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
     }
 
     /** true se il download è partito. */
-    fun download(url: String, userAgent: String = defaultUa, disposition: String? = null, mime: String? = null): Boolean {
+    fun download(url: String, userAgent: String = defaultUa, disposition: String? = null, mime: String? = null, quiet: Boolean = false): Boolean {
         if (!UrlRules.isWebUrl(url)) {
             listener.onNotice("Questo file non si può scaricare")
             return false
@@ -369,14 +467,18 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
             CookieManager.getInstance().getCookie(url)?.let { req.addRequestHeader("Cookie", it) }
-            (activity.getSystemService(Activity.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
-            listener.onNotice("Download di $name avviato")
+            val id = (activity.getSystemService(Activity.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
+            listener.onDownload(id, name, quiet)
             true
         } catch (e: Exception) {
             listener.onNotice("Download non riuscito")
             false
         }
     }
+
+    private fun hostOf(url: String?): String = try { android.net.Uri.parse(url ?: "").host.orEmpty() } catch (_: Exception) { "" }
+
+    private companion object { const val CLOSED_KEPT = 5 }
 
     /** tel:, mailto:, intent:, market:… li apre l'app giusta. Se c'è un indirizzo di riserva, la pagina va lì. */
     private fun openExternal(url: String, view: WebView) {

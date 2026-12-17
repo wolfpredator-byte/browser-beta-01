@@ -25,7 +25,11 @@ class Screens(private val m: MainActivity) {
     var tabQuery = ""
 
     private val names = mapOf(Screen.TABS to "Schede", Screen.PC to "Il tuo PC", Screen.PAIR to "Collega il PC", Screen.SETTINGS to "Impostazioni",
-        Screen.THEMES to "Tema", Screen.BOOKMARKS to "Preferiti", Screen.PASSWORDS to "Password")
+        Screen.THEMES to "Tema", Screen.BOOKMARKS to "Preferiti", Screen.PASSWORDS to "Password", Screen.HISTORY to "Cronologia",
+        Screen.DOWNLOADS to "Download", Screen.PERMISSIONS to "Permessi dei siti")
+
+    /** Il testo cercato nella cronologia. */
+    var historyQuery = ""
 
     fun build(screen: Screen): View = when (screen) {
         Screen.TABS -> tabs()
@@ -35,9 +39,12 @@ class Screens(private val m: MainActivity) {
         Screen.THEMES -> themes()
         Screen.BOOKMARKS -> bookmarks()
         Screen.PASSWORDS -> passwords()
+        Screen.HISTORY -> history()
+        Screen.DOWNLOADS -> downloads()
+        Screen.PERMISSIONS -> permissions()
     }.apply { accessibilityPaneTitle = names[screen] }
 
-    private fun top(title: String, back: Boolean = true, vararg end: View) = ui.row().apply {
+    internal fun top(title: String, back: Boolean = true, vararg end: View) = ui.row().apply {
         setPadding(dp(if (back) 6 else 18), dp(6), dp(6), dp(6))
         minimumHeight = dp(60)
         if (back) addView(ui.iconButton(R.drawable.ic_back, "Indietro") { m.backScreen() }.apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(4) })
@@ -46,7 +53,9 @@ class Screens(private val m: MainActivity) {
     }
 
     /** Titolo fisso, righe che scorrono. Su schermi larghi le righe non si allungano all'infinito. */
-    private fun page(title: String, vararg rows: View?) = ui.column(top(title)).apply {
+    private fun page(title: String, vararg rows: View?) = pageWith(top(title), *rows)
+
+    private fun pageWith(head: View, vararg rows: View?) = ui.column(head).apply {
         val list = ui.column(*rows.filterNotNull().toTypedArray()).apply { setPadding(dp(8), 0, dp(8), dp(24)) }
         val side = max(0, (screenWidth - dp(680)) / 2)
         setPadding(side, 0, side, 0)
@@ -85,7 +94,8 @@ class Screens(private val m: MainActivity) {
         }
         fill()
         val scroll = ui.scroll(grid)
-        val content = ui.column(top("Schede", back = false, ui.iconButton(R.drawable.ic_close, "Torna alla pagina") { m.closeScreens() }), chips)
+        val reopen = if (state.closed.isNotEmpty()) ui.iconButton(R.drawable.ic_tab_reopen, "Schede chiuse di recente") { m.sheets.closedTabs() } else null
+        val content = ui.column(top("Schede", back = false, *listOfNotNull(reopen, ui.iconButton(R.drawable.ic_close, "Torna alla pagina") { m.closeScreens() }).toTypedArray()), chips)
         if (all.size > 8) {
             val input = ui.edit("Cerca tra ${all.size} schede", tabQuery)
             input.addTextChangedListener(object : TextWatcher {
@@ -224,6 +234,18 @@ class Screens(private val m: MainActivity) {
             ui.toggle(R.drawable.ic_down, "Riduci la barra mentre leggo", on = s.shrinkBar) { s.shrinkBar = it; m.scheduleSave() },
             ui.group("Navigazione"),
             ui.item(R.drawable.ic_search, "Motore di ricerca", value = UrlRules.SEARCH_ENGINES[s.searchEngine]?.first) { m.sheets.engines() },
+            ui.toggle(R.drawable.ic_shield, "Blocca annunci e tracker", "Le stesse liste del PC, solo per dominio", on = s.adblock) { on ->
+                s.adblock = on
+                m.ads.enabled = on
+                m.scheduleSave()
+                m.refreshScreen()
+                if (on && !m.ads.ready) m.updateAds(quiet = true)
+            },
+            if (s.adblock) ui.item(R.drawable.ic_reload, if (m.ads.updating) "Aggiorno le liste…" else "Liste degli annunci", adListsText(),
+                value = if (m.ads.updating) null else "Aggiorna") { m.updateAds(quiet = false) } else null,
+            ui.item(R.drawable.ic_location, "Permessi dei siti", "Fotocamera, microfono e posizione",
+                value = state.sitePerms.size.takeIf { it > 0 }?.toString()) { m.openScreen(Screen.PERMISSIONS) },
+            ui.item(R.drawable.ic_history, "Cronologia", value = state.history.size.takeIf { it > 0 }?.toString()) { m.openScreen(Screen.HISTORY) },
             ui.group("Collegamento"),
             ui.item(R.drawable.ic_pc, state.link?.pcName ?: "Collega il PC", value = if (state.link == null) null else m.pcState()) { m.openScreen(if (state.link == null) Screen.PAIR else Screen.PC) },
             ui.group("Password"),
@@ -232,6 +254,94 @@ class Screens(private val m: MainActivity) {
             if (newer != null) ui.item(R.drawable.ic_downloads, "Scarica VARCO $newer", "Adesso hai la ${m.version}", strong = true) { m.downloadUpdate() }
             else ui.item(R.drawable.ic_downloads, if (m.checkingUpdate) "Controllo…" else "Cerca aggiornamenti", value = m.version) { m.checkUpdate(manual = true) },
         )
+    }
+
+    private fun adListsText(): String {
+        val a = m.ads
+        if (!a.ready) return "Non ancora scaricate: arrivano alla prima Wi-Fi"
+        val day = java.time.Instant.ofEpochMilli(a.updatedAt).atZone(java.time.ZoneId.systemDefault()).toLocalDate()
+        val n = String.format(java.util.Locale.ITALIAN, "%,d", a.domains)
+        return "$n domini · aggiornate il ${day.format(java.time.format.DateTimeFormatter.ofPattern("d MMMM", java.util.Locale.ITALIAN))}"
+    }
+
+    // ------------------------------------------------------------------ cronologia, download, permessi (Beta 0.52)
+
+    private fun history(): View {
+        val list = ui.column().apply { setPadding(dp(8), 0, dp(8), dp(24)) }
+        val now = System.currentTimeMillis()
+        val hm = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
+        fun fill() {
+            list.removeAllViews()
+            if (state.history.isEmpty()) {
+                list.addView(ui.note("Le pagine che apri compaiono qui. Restano solo su questo telefono."))
+                return
+            }
+            if (historyQuery.isBlank() && state.closed.isNotEmpty())
+                list.addView(ui.item(R.drawable.ic_tab_reopen, "Schede chiuse di recente", value = "${state.closed.size}") { m.sheets.closedTabs() })
+            val found = HistoryRules.search(state.history, historyQuery, 300)
+            if (found.isEmpty()) list.addView(ui.note("Nessuna pagina con questo testo."))
+            var day = ""
+            for (v in found) {
+                val label = HistoryRules.dayLabel(v.time, now)
+                if (label != day) { day = label; list.addView(ui.group(label)) }
+                val time = java.time.Instant.ofEpochMilli(v.time).atZone(java.time.ZoneId.systemDefault()).format(hm)
+                list.addView(ui.item(m.sheets.siteLead(v.url, v.title), v.title.ifBlank { UrlRules.displayHost(v.url) }, "$time · ${UrlRules.displayHost(v.url)}",
+                    end = ui.iconButton(R.drawable.ic_more, "Opzioni", ui.c.muted) { m.sheets.visitOptions(v) }) { m.navigate(v.url) }
+                    .apply { setOnLongClickListener { m.sheets.visitOptions(v); true } })
+            }
+            if (found.size >= 300) list.addView(ui.note("Si vedono le 300 più recenti: scrivi qualcosa per trovare le altre."))
+        }
+        fill()
+        val head = top("Cronologia", true, *listOfNotNull(if (state.history.isNotEmpty()) ui.iconButton(R.drawable.ic_trash, "Cancella la cronologia") { m.sheets.clearHistory() } else null).toTypedArray())
+        val content = ui.column(head)
+        val side = max(0, (screenWidth - dp(680)) / 2)
+        content.setPadding(side, 0, side, 0)
+        if (state.history.size > 5) {
+            val input = ui.edit("Cerca nella cronologia", historyQuery)
+            input.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) { historyQuery = s?.toString().orEmpty(); fill() }
+            })
+            content.addView(ui.field(input), ui.lp(ui.MATCH, ui.WRAP).apply { setMargins(dp(14), 0, dp(14), dp(8)) })
+            content.isFocusableInTouchMode = true
+        }
+        content.addView(ui.scroll(list), ui.lp(ui.MATCH, 0, 1f))
+        return content
+    }
+
+    private fun downloads(): View {
+        val items = DownloadInfo.query(m.downloadManager, state.downloads)
+        // Quelli tolti da Android (o dal telefono) spariscono anche dall'elenco.
+        if (items.size < state.downloads.size) { state.downloads.retainAll(items.map { it.id }.toSet()); m.scheduleSave() }
+        if (items.isEmpty()) return page("Download", ui.note("I file che scarichi da VARCO compaiono qui. Li trovi anche nella cartella Download del telefono."))
+        val rows = items.map { d ->
+            val lead = if (d.running) FrameLayout(m).apply {
+                addView(ProgressBar(m).apply { indeterminateTintList = ColorStateList.valueOf(ui.c.accentInk) }, FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER))
+                layoutParams = ui.lp(dp(28), dp(28))
+            } else ui.icon(if (d.failed) R.drawable.ic_warning else R.drawable.ic_downloads, 21, if (d.failed) ui.c.muted else ui.c.text)
+            ui.item(lead, d.title, d.sub(), end = ui.iconButton(R.drawable.ic_more, "Opzioni per ${d.title}", ui.c.muted) { m.sheets.downloadOptions(d) }) {
+                if (d.done) m.openDownload(d) else m.sheets.downloadOptions(d)
+            }.apply { setOnLongClickListener { m.sheets.downloadOptions(d); true } }
+        }
+        // Finché qualcosa arriva, l'elenco si aggiorna da solo.
+        if (items.any { it.running }) m.handler.postDelayed({ if (m.stack.lastOrNull() == Screen.DOWNLOADS) m.refreshScreen() }, 1000)
+        return page("Download", *rows.toTypedArray())
+    }
+
+    private fun permissions(): View {
+        if (state.sitePerms.isEmpty()) return page("Permessi dei siti", ui.note("Quando un sito chiede fotocamera, microfono o posizione, VARCO te lo chiede. Le risposte che fai ricordare compaiono qui."))
+        val rows = mutableListOf<View>(ui.note("Togli una risposta e il sito tornerà a chiedere."))
+        for ((origin, kinds) in state.sitePerms.toSortedMap(compareBy { SyncRules.hostOf(it) })) {
+            rows += ui.group(SyncRules.hostOf(origin))
+            for (k in PermRules.KINDS.filter { it in kinds }) {
+                rows += ui.item(m.sheets.permIcon(k), PermRules.name(k), if (kinds[k] == true) "Consentito" else "Non consentito",
+                    end = ui.iconButton(R.drawable.ic_close, "Togli la risposta per ${PermRules.label(k)}", ui.c.muted, 17) {
+                        PermRules.forget(state.sitePerms, origin, k); m.scheduleSave(); m.refreshScreen()
+                    })
+            }
+        }
+        return page("Permessi dei siti", *rows.toTypedArray())
     }
 
     private fun themes(): View {

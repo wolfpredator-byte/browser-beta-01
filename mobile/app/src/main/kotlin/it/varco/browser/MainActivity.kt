@@ -1,6 +1,13 @@
 package it.varco.browser
 
+import android.Manifest
 import android.app.Activity
+import android.app.DownloadManager
+import android.content.BroadcastReceiver
+import android.content.ClipData
+import android.content.Context
+import android.content.IntentFilter
+import android.content.pm.PackageManager
 import android.app.SearchManager
 import android.content.ClipDescription
 import android.content.ClipboardManager
@@ -48,7 +55,7 @@ import java.util.Locale
 import kotlin.math.abs
 
 /** Le pagine intere, sopra la scheda (Screens.kt). */
-enum class Screen { TABS, PC, PAIR, SETTINGS, THEMES, BOOKMARKS, PASSWORDS }
+enum class Screen { TABS, PC, PAIR, SETTINGS, THEMES, BOOKMARKS, PASSWORDS, HISTORY, DOWNLOADS, PERMISSIONS }
 
 /**
  * Beta 0.30: VARCO per Android. Beta 0.51: interfaccia rifatta (design/BRIEF-android.md).
@@ -62,6 +69,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
     internal lateinit var pages: Pages
     internal lateinit var link: Link
     internal lateinit var vault: Vault
+    internal val ads by lazy { AdBlock(this) }
     internal val ui = Ui(this)
     internal val sheets = Sheets(this)
     internal val screens = Screens(this)
@@ -116,6 +124,11 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         pages = Pages(this, state, this)
         vault = Vault(this).apply { load() }
         link = Link(state, vault, this)
+        ads.enabled = state.settings.adblock
+        ads.offSites = state.adOff.toSet()
+        pages.ads = ads
+        ads.load()
+        registerReceiver(downloadDone, IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE), Context.RECEIVER_EXPORTED)
         pages.canCapture = { stack.isEmpty() && sheet == null && fullscreen.visibility != View.VISIBLE && pages.errors[state.current()?.id] == null }
         build()
         if (Build.VERSION.SDK_INT >= 33) {
@@ -152,9 +165,12 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         if (staleWhilePaused) { staleWhilePaused = false; show() }
         link.startPolling()
         if (System.currentTimeMillis() - state.settings.updateChecked >= UpdateRules.EVERY_MS) checkUpdate(manual = false)
+        // Le liste degli annunci: appena caricate quelle salvate si vede se sono da rinnovare.
+        handler.postDelayed({ if (resumed && ads.shouldUpdate()) ads.update { if (stack.lastOrNull() == Screen.SETTINGS) refreshScreen() } }, 3000)
     }
 
     override fun onDestroy() {
+        try { unregisterReceiver(downloadDone) } catch (_: Exception) { }
         handler.removeCallbacksAndMessages(null)
         link.stopPolling()
         pages.destroyAll()
@@ -194,6 +210,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         pageHost = FrameLayout(this).apply { setBackgroundColor(c.ground) }
         main.addView(pageHost, FrameLayout.LayoutParams(ui.MATCH, ui.MATCH))
         buildBar()
+        buildFindBar()
 
         screenLayer = FrameLayout(this).apply { visibility = View.GONE; isClickable = true; setBackgroundColor(c.ground) }
         stage.addView(screenLayer, FrameLayout.LayoutParams(ui.MATCH, ui.MATCH))
@@ -286,10 +303,11 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
 
     private fun applyInsets() {
         (bar.layoutParams as FrameLayout.LayoutParams).apply { leftMargin = dp(8); rightMargin = dp(8); bottomMargin = sysBottom + dp(6); bar.layoutParams = this }
+        (findBar.layoutParams as FrameLayout.LayoutParams).apply { leftMargin = dp(8); rightMargin = dp(8); bottomMargin = maxOf(sysBottom, imeBottom) + dp(6); findBar.layoutParams = this }
         (mini.layoutParams as FrameLayout.LayoutParams).apply { bottomMargin = sysBottom; mini.layoutParams = this }
         home.setPadding(0, sysTop + dp(6), 0, sysBottom + dp(BAR + 14))
         // Con la tastiera aperta la pagina si accorcia: il campo in cui scrivi resta in vista.
-        pageHost.setPadding(0, sysTop, 0, maxOf(sysBottom + if (reading) 0 else dp(BAR + 12), if (sheet == null && stack.isEmpty()) imeBottom else 0))
+        pageHost.setPadding(0, sysTop, 0, maxOf(sysBottom + if (reading) 0 else dp(BAR + 12), if (sheet == null && stack.isEmpty()) imeBottom + if (finding) dp(BAR + 12) else 0 else 0))
         screenLayer.setPadding(0, sysTop, 0, maxOf(sysBottom, if (sheet == null) imeBottom else 0))
         sheet?.let { s ->
             (s.layoutParams as FrameLayout.LayoutParams).apply { topMargin = sysTop + dp(40); bottomMargin = imeBottom; s.layoutParams = this }
@@ -301,6 +319,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
     /** L'avviso e il suggerimento delle password stanno appena sopra ciò che c'è in basso. */
     private fun placeFloating() {
         val over = when {
+            finding -> maxOf(sysBottom, imeBottom) + dp(BAR + 14)
             imeBottom > 0 -> imeBottom + dp(8)
             sheet != null -> sysBottom + dp(10)
             stack.lastOrNull() == Screen.TABS -> sysBottom + dp(78)
@@ -352,6 +371,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         val isHome = tab.url == UrlRules.HOME
         updateWallpaper()
         if (pwChip != null && SyncRules.originOf(tab.url) != pwChipOrigin) hidePwChip()
+        if (finding && (findTab != tab.id || isHome || pages.errors[tab.id] != null)) stopFind()
         stopReading()
         if (isHome) {
             pageHost.removeAllViews()
@@ -548,7 +568,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
     private var scrollAnchor = 0
 
     override fun onPageScroll(tab: Tab, y: Int, before: Int) {
-        if (tab.id != state.current()?.id || !state.settings.shrinkBar || imeBottom > 0) return
+        if (tab.id != state.current()?.id || !state.settings.shrinkBar || imeBottom > 0 || finding) return
         // Appena cambia l'altezza della pagina arrivano scorrimenti che non hai fatto tu.
         if (SystemClock.uptimeMillis() < readingLock) { scrollAnchor = y; return }
         // L'àncora è dove hai cambiato direzione: conta quanto ti sei spostato da lì.
@@ -627,6 +647,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         if (alone && tab.url == UrlRules.HOME) return refreshScreen()
         pages.stash(id)
         val next = state.closeTab(id)
+        HistoryRules.pushClosed(state.closed, tab, System.currentTimeMillis())
         undoable("Scheda chiusa", listOf(at to tab), next.takeIf { alone }, active)
     }
 
@@ -637,6 +658,8 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         val closed = state.closeAll(ws, keep?.id)
         if (closed.isEmpty()) return
         closed.forEach { pages.stash(it.second.id) }
+        val now = System.currentTimeMillis()
+        closed.reversed().forEach { HistoryRules.pushClosed(state.closed, it.second, now) }
         undoable(if (closed.size == 1) "Scheda chiusa" else "${closed.size} schede chiuse", closed, if (keep == null) state.tabsOf(ws).singleOrNull() else null, active)
     }
 
@@ -645,8 +668,27 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         refreshScreen()
         say(text, action = "Annulla" to {
             state.restoreTabs(closed, placeholder, active)
+            state.closed.removeAll { c -> closed.any { it.second.id == c.id } }
             show(); refreshScreen()
-        }, ms = 6000) { closed.forEach { pages.destroy(it.second.id) } }
+        }, ms = 6000) { closed.forEach { pages.keepClosed(it.second.id) } }
+        scheduleSave()
+    }
+
+    /** Beta 0.52: riapre una scheda chiusa, con la sua cronologia se è fra le ultime. */
+    internal fun reopen(c: ClosedTab) {
+        closeSheet(); closeScreens()
+        state.current()?.let { pages.snapshot(it.id) }
+        state.reopen(c)
+        show()
+        scheduleSave()
+    }
+
+    /** Beta 0.52: un link aperto dietro, nella scheda dopo quella aperta, con «Apri» per andarci. */
+    internal fun openBehind(url: String) {
+        val t = state.addTab(url, select = false)
+        updateBar(); scheduleSave()
+        if (stack.lastOrNull() == Screen.TABS) refreshScreen()
+        say("Aperta in una scheda dietro", R.drawable.ic_tab_new, action = "Apri" to { closeSheet(); closeScreens(); select(t) })
     }
 
     internal fun navigate(text: String) {
@@ -685,6 +727,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
 
     override fun onPageChanged(tab: Tab) {
         if (tab.id == state.current()?.id) updateBar()
+        HistoryRules.setTitle(state.history, tab.url, tab.title)
         if (pwChip != null && (tab.id != state.current()?.id || SyncRules.originOf(tab.url) != pwChipOrigin)) hidePwChip()
         scheduleSave()
     }
@@ -696,6 +739,216 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
     }
 
     override fun onNotice(text: String) = say(text)
+
+    override fun onVisited(tab: Tab, url: String) {
+        HistoryRules.add(state.history, url, tab.title, System.currentTimeMillis())
+        scheduleSave()
+    }
+
+    // ------------------------------------------------------------------ tenere premuto (Beta 0.52)
+
+    override fun onLongPress(tab: Tab, view: WebView): Boolean {
+        val hit = view.hitTestResult
+        val extra = hit.extra?.takeIf { it.isNotEmpty() }
+        when (hit.type) {
+            WebView.HitTestResult.SRC_ANCHOR_TYPE -> sheets.longPress(tab, extra, null)
+            WebView.HitTestResult.IMAGE_TYPE -> sheets.longPress(tab, null, extra)
+            WebView.HitTestResult.SRC_IMAGE_ANCHOR_TYPE -> {
+                // Un'immagine dentro un link: l'indirizzo del link lo dà la pagina, con un messaggio.
+                val reply = Handler(Looper.getMainLooper()) { msg ->
+                    sheets.longPress(tab, msg.data.getString("url")?.takeIf { it.isNotEmpty() }, extra ?: msg.data.getString("src"))
+                    true
+                }
+                view.requestFocusNodeHref(reply.obtainMessage())
+            }
+            else -> return false
+        }
+        view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
+        return true
+    }
+
+    internal fun copyText(label: String, text: String, notice: String) {
+        clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
+        // Da Android 13 il sistema mostra già cosa hai copiato.
+        if (Build.VERSION.SDK_INT < 33) say(notice)
+    }
+
+    internal fun shareText(text: String) {
+        startActivity(Intent.createChooser(Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text), "Condividi"))
+    }
+
+    // ------------------------------------------------------------------ trova nella pagina (Beta 0.52)
+
+    private lateinit var findBar: LinearLayout
+    private lateinit var findField: EditText
+    private lateinit var findCount: TextView
+    private var finding = false
+    private var findTab: String? = null
+
+    private fun buildFindBar() {
+        val c = ui.c
+        findField = ui.edit("Trova nella pagina").apply {
+            imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH or android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI
+            addTextChangedListener(object : android.text.TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, n: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, n: Int) {}
+                override fun afterTextChanged(s: android.text.Editable?) {
+                    val tab = state.current() ?: return
+                    if (finding) pages.find(tab, s?.toString().orEmpty())
+                }
+            })
+            setOnEditorActionListener { _, _, _ -> state.current()?.let { pages.findNext(it, true) }; true }
+        }
+        findCount = ui.label("", 13.5f, c.muted).apply { accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE; setPadding(dp(6), 0, dp(4), 0) }
+        val field = ui.row(ui.icon(R.drawable.ic_search, 17, c.muted).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(10) }).apply {
+            addView(findField, ui.lp(0, dp(48), 1f))
+            addView(findCount)
+            setPadding(dp(12), 0, dp(4), 0)
+        }
+        findBar = ui.row().apply {
+            background = ui.round(c.tile, 22f, c.edge2)
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+            isClickable = true
+            visibility = View.GONE
+            addView(field, ui.lp(0, dp(48), 1f))
+            addView(ui.iconButton(R.drawable.ic_up, "Risultato precedente") { state.current()?.let { pages.findNext(it, false) } })
+            addView(ui.iconButton(R.drawable.ic_down, "Risultato successivo") { state.current()?.let { pages.findNext(it, true) } })
+            addView(ui.iconButton(R.drawable.ic_close, "Chiudi la ricerca") { stopFind() })
+        }
+        main.addView(findBar, FrameLayout.LayoutParams(ui.MATCH, ui.WRAP, Gravity.BOTTOM))
+    }
+
+    internal fun startFind() {
+        val tab = state.current() ?: return
+        if (tab.url == UrlRules.HOME || pages.viewOf(tab.id) == null) return
+        closeSheet(); closeScreens()
+        stopReading()
+        finding = true
+        findTab = tab.id
+        bar.visibility = View.INVISIBLE
+        findBar.visibility = View.VISIBLE
+        findCount.text = ""
+        findField.setText("")
+        findField.requestFocus()
+        findField.post { (getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager).showSoftInput(findField, InputMethodManager.SHOW_IMPLICIT) }
+        applyInsets()
+    }
+
+    internal fun stopFind() {
+        if (!finding) return
+        finding = false
+        pages.findClear(state.tabs.firstOrNull { it.id == findTab })
+        findTab = null
+        hideKeyboard()
+        findField.clearFocus()
+        findBar.visibility = View.GONE
+        bar.visibility = View.VISIBLE
+        applyInsets()
+    }
+
+    override fun onFound(tab: Tab, active: Int, count: Int) {
+        if (!finding || tab.id != findTab) return
+        findCount.text = when {
+            findField.text.isEmpty() -> ""
+            count == 0 -> "nessuno"
+            else -> "${active + 1} di $count"
+        }
+    }
+
+    // ------------------------------------------------------------------ download (Beta 0.52)
+
+    internal val downloadManager get() = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
+
+    override fun onDownload(id: Long, name: String, quiet: Boolean) {
+        state.downloads.remove(id)
+        state.downloads.add(0, id)
+        while (state.downloads.size > 60) state.downloads.removeAt(state.downloads.size - 1)
+        scheduleSave()
+        if (!quiet) say("Scarico $name", R.drawable.ic_downloads, action = "Vedi" to { openScreen(Screen.DOWNLOADS) })
+        if (stack.lastOrNull() == Screen.DOWNLOADS) refreshScreen()
+    }
+
+    private val downloadDone = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
+            if (id !in state.downloads) return
+            if (stack.lastOrNull() == Screen.DOWNLOADS) refreshScreen()
+            val d = DownloadInfo.query(downloadManager, listOf(id)).firstOrNull() ?: return
+            when (d.status) {
+                DownloadManager.STATUS_SUCCESSFUL -> say("Scaricato: ${d.title}", R.drawable.ic_check, action = "Apri" to { openDownload(d) }, ms = 7000)
+                DownloadManager.STATUS_FAILED -> say("Download non riuscito: ${d.title}", R.drawable.ic_warning, action = "Vedi" to { openScreen(Screen.DOWNLOADS) })
+            }
+        }
+    }
+
+    internal fun openDownload(d: DownloadInfo) {
+        val uri = try { downloadManager.getUriForDownloadedFile(d.id) } catch (_: Exception) { null }
+            ?: return say("Il file non c’è più", R.drawable.ic_warning)
+        val mime = downloadManager.getMimeTypeForDownloadedFile(d.id) ?: "*/*"
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
+        } catch (_: Exception) { say("Nessuna app apre questo file") }
+    }
+
+    /** Beta 0.52: liste degli annunci scaricate adesso (dalle Impostazioni, o appena acceso il blocco). */
+    internal fun updateAds(quiet: Boolean) {
+        if (ads.updating) return
+        ads.update { ok ->
+            if (stack.lastOrNull() == Screen.SETTINGS) refreshScreen()
+            if (!quiet || !ok) say(if (ok) "Liste degli annunci aggiornate" else "Non riesco a scaricare le liste: riprova quando c’è rete", if (ok) R.drawable.ic_check else R.drawable.ic_warning)
+        }
+        refreshScreen()
+    }
+
+    // ------------------------------------------------------------------ permessi dei siti (Beta 0.52)
+
+    private var permAsk: Pair<Array<String>, (Boolean) -> Unit>? = null
+
+    override fun onSitePermission(tab: Tab, origin: String, kinds: List<String>, answer: (List<String>) -> Unit, cancel: (Runnable) -> Unit) {
+        // Concedere vuol dire anche il permesso di Android a VARCO: se manca lo si chiede, una volta.
+        val grant = { allowed: List<String> ->
+            if (allowed.isEmpty()) answer(emptyList())
+            else androidPermission(allowed) { ok -> answer(if (ok) allowed else allowed.filter { hasAndroidPermission(it) }) }
+        }
+        when (PermRules.decided(state.sitePerms, origin, kinds)) {
+            true -> return grant(kinds)
+            false -> return answer(emptyList())
+            null -> {}
+        }
+        if (tab.id != state.current()?.id || !resumed) return answer(emptyList())
+        val done = sheets.askPermission(origin, kinds) { allow, remember ->
+            if (remember) { PermRules.remember(state.sitePerms, origin, kinds, allow); scheduleSave() }
+            grant(if (allow) kinds else emptyList())
+        }
+        // Il sito ha smesso di aspettare (pagina chiusa o cambiata): la domanda se ne va.
+        cancel(Runnable { done() })
+    }
+
+    private fun androidNames(kind: String) = when (kind) {
+        "camera" -> arrayOf(Manifest.permission.CAMERA)
+        "mic" -> arrayOf(Manifest.permission.RECORD_AUDIO)
+        else -> arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+    }
+
+    private fun hasAndroidPermission(kind: String) = androidNames(kind).any { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }
+
+    private fun androidPermission(kinds: List<String>, done: (Boolean) -> Unit) {
+        val missing = kinds.filter { !hasAndroidPermission(it) }.flatMap { androidNames(it).toList() }.toTypedArray()
+        if (missing.isEmpty()) return done(true)
+        permAsk?.second?.invoke(false)
+        permAsk = missing to done
+        requestPermissions(missing, PERM_REQUEST)
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != PERM_REQUEST) return
+        val ask = permAsk ?: return
+        permAsk = null
+        val ok = grantResults.isNotEmpty() && grantResults.any { it == PackageManager.PERMISSION_GRANTED }
+        if (!ok) say("Android non ha dato il permesso a VARCO: lo puoi concedere dalle impostazioni del telefono", R.drawable.ic_warning, ms = 7000)
+        ask.second(ok)
+    }
 
     override fun onProgress(tab: Tab, progress: Int) {
         if (tab.id != state.current()?.id) return
@@ -762,6 +1015,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         when {
             fullscreen.visibility == View.VISIBLE -> fullscreenCallback?.onCustomViewHidden() ?: onFullscreen(null, null)
             sheet != null -> closeSheet()
+            finding && stack.isEmpty() -> stopFind()
             stack.isNotEmpty() -> backScreen()
             tab == null -> moveTaskToBack(true)
             // Dalla Home aperta col suo pulsante si torna alla pagina che c'era.
@@ -859,8 +1113,10 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
     // ------------------------------------------------------------------ pannelli dal basso
 
     /** focus = il campo in cui si scrive subito (apre la tastiera). */
-    internal fun openSheet(content: View, name: String, focus: EditText? = null) {
+    internal fun openSheet(content: View, name: String, focus: EditText? = null, onClose: (() -> Unit)? = null) {
         val animate = sheet == null
+        runSheetClose()
+        sheetClose = onClose
         sheetLayer.removeAllViews()
         if (focus == null) hideKeyboard()
         val r = dp(24).toFloat()
@@ -892,9 +1148,14 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         }
     }
 
+    /** Ciò che deve succedere quando un pannello se ne va senza risposta (es. una domanda di permesso = no). */
+    private var sheetClose: (() -> Unit)? = null
+    private fun runSheetClose() { val f = sheetClose; sheetClose = null; f?.invoke() }
+
     internal fun closeSheet() {
         if (sheet == null) return
         sheet = null
+        runSheetClose()
         hideKeyboard()
         sheetLayer.animate().cancel()
         sheetLayer.removeAllViews()
@@ -1047,6 +1308,17 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
             tab == null || tab.url == UrlRules.HOME -> say("Apri una pagina da mandare al PC")
             else -> sendToPc(tab, pc.lastTarget)
         }
+    }
+
+    /** Beta 0.52: un link (tenuto premuto), senza scheda: parte con l'ultima destinazione scelta. */
+    internal fun sendUrlToPc(url: String, title: String = "") {
+        val pc = state.link ?: return openScreen(Screen.PAIR)
+        if (!UrlRules.isWebUrl(url)) return say("Questo link non si può mandare")
+        say("Mando al PC…", busy = true)
+        val out = OutTab(LinkRules.newId(), url, title, 0.0, 0.0, pc.lastTarget)
+        sending += out.id
+        link.send(out)
+        scheduleSave()
     }
 
     /** Legge dove sei nella pagina (scroll, minuto del video), poi la mette in coda per il PC. L'esito arriva in onSendResult. */
@@ -1302,12 +1574,13 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
 
     /** Scarica l'APK in Download; installarlo resta una tua scelta, dalla notifica di Android. */
     internal fun downloadUpdate() {
-        if (newerVersion() != null && pages.download(state.settings.updateUrl, mime = "application/vnd.android.package-archive"))
+        if (newerVersion() != null && pages.download(state.settings.updateUrl, mime = "application/vnd.android.package-archive", quiet = true))
             say("Scarico VARCO ${state.settings.updateVersion}. Alla fine tocca la notifica per installarla", R.drawable.ic_downloads, ms = 8000)
     }
 
     companion object {
         private const val FILE_REQUEST = 42
+        private const val PERM_REQUEST = 43
         /** Altezza della barra in basso (dp): i pulsanti da 48, i margini e la linea di caricamento. */
         private const val BAR = 60
     }
