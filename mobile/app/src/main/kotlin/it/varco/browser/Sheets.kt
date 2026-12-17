@@ -1,0 +1,394 @@
+package it.varco.browser
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.graphics.drawable.GradientDrawable
+import android.os.PersistableBundle
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.KeyEvent
+import android.view.View
+import android.view.inputmethod.EditorInfo
+import android.widget.EditText
+import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
+
+/** Beta 0.51: i pannelli che salgono dal basso. Uno alla volta; si chiudono con Indietro, con la X o toccando fuori. */
+class Sheets(private val m: MainActivity) {
+    private val ui get() = m.ui
+    private val state get() = m.state
+    private val pages get() = m.pages
+    private fun dp(v: Int) = ui.dp(v)
+
+    // ------------------------------------------------------------------ mattoncini
+
+    private fun head(title: String, sub: String? = null) = ui.row().apply {
+        setPadding(dp(12), dp(4), 0, dp(4))
+        minimumHeight = dp(54)
+        addView(ui.column(ui.line(title, 16f, bold = true)).apply {
+            if (!sub.isNullOrEmpty()) addView(ui.line(sub, 13f, ui.c.muted).apply { setPadding(0, dp(4), 0, 0) })
+        }, ui.lp(0, ui.WRAP, 1f))
+        addView(ui.iconButton(R.drawable.ic_close, "Chiudi") { m.closeSheet() })
+    }
+
+    /** Testata fissa e righe che scorrono: così non si taglia niente in orizzontale o con il testo grande. */
+    private fun show(title: String, sub: String? = null, above: View? = null, rows: List<View>, focus: EditText? = null) {
+        val content = ui.column(head(title, sub))
+        if (above != null) content.addView(above)
+        content.addView(ui.scroll(ui.column(*rows.toTypedArray())), ui.lp(ui.MATCH, ui.WRAP, 1f))
+        m.openSheet(content, title, focus)
+    }
+
+    private fun dotLead(color: Int?) = ui.row(ui.dot(color ?: ui.c.dim, 11), gravity = Gravity.CENTER).apply { layoutParams = ui.lp(dp(21), dp(21)) }
+
+    /** Chiude il pannello, poi fa la cosa. */
+    private fun then(run: () -> Unit): (View) -> Unit = { m.closeSheet(); run() }
+
+    internal fun siteLead(url: String, name: String): View =
+        if (url == UrlRules.HOME) ui.row(ui.icon(R.drawable.ic_home, 16), gravity = Gravity.CENTER).apply {
+            background = ui.round(ui.c.rowHover, 8f)
+            layoutParams = ui.lp(dp(28), dp(28))
+        } else ui.favicon(pages.siteIcons.of(url), UrlRules.displayHost(url).ifEmpty { name })
+
+    internal fun strip(chips: List<View>) = HorizontalScrollView(m).apply {
+        isHorizontalScrollBarEnabled = false
+        addView(ui.row(*chips.toTypedArray()).apply { setPadding(dp(2), dp(4), dp(2), dp(4)) })
+    }
+
+    // ------------------------------------------------------------------ menu
+
+    private fun desktop(on: Boolean) {
+        state.settings.desktopSite = on
+        pages.applySettings()
+        m.scheduleSave()
+    }
+
+    private fun forward(tab: Tab) {
+        pages.errors.remove(tab.id)
+        pages.viewOf(tab.id)?.goForward()
+        m.show()
+    }
+
+    fun menu() {
+        val tab = state.current() ?: return
+        val view = pages.viewOf(tab.id)
+        val onPage = tab.url != UrlRules.HOME
+        val starred = onPage && state.isBookmarked(tab.url)
+        fun quick(res: Int, desc: String, enabled: Boolean, tint: Int = ui.c.text, run: () -> Unit) = ui.iconButton(res, desc, tint, onClick = then(run)).apply {
+            alpha = if (enabled) 1f else .35f
+            isEnabled = enabled
+            layoutParams = ui.lp(0, dp(50), 1f)
+        }
+        val quickRow = ui.row(
+            quick(R.drawable.ic_back, "Indietro", onPage && view?.canGoBack() == true) { m.handleBack() },
+            quick(R.drawable.ic_forward, "Avanti", onPage && view?.canGoForward() == true) { forward(tab) },
+            quick(if (starred) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark, if (starred) "Togli dai preferiti" else "Aggiungi ai preferiti", onPage,
+                if (starred) ui.c.accentInk else ui.c.text) { m.toggleBookmark(tab) },
+            quick(R.drawable.ic_share, "Condividi", onPage) { m.share(tab) },
+            quick(R.drawable.ic_home, "Home", onPage) { m.goHome() },
+            quick(R.drawable.ic_tab_new, "Nuova scheda", true) { m.newTab() },
+        ).apply { setPadding(0, 0, 0, dp(6)) }
+        val rows = mutableListOf<View>()
+        if (state.link == null) rows += ui.item(R.drawable.ic_pc, "Collega il PC", strong = true) { m.openScreen(Screen.PAIR) }
+        else if (onPage) rows += ui.item(R.drawable.ic_pc, "Manda al PC", value = if (m.link.reachable || m.link.relayOk) null else "parte dopo", strong = true) { send(tab) }
+        if (onPage) rows += ui.toggle(R.drawable.ic_phone, "Versione desktop", on = state.settings.desktopSite) { on ->
+            desktop(on)
+            // Un attimo per vedere l'interruttore muoversi, poi la pagina si ricarica.
+            m.handler.postDelayed({ m.closeSheet(); m.reloadCurrent() }, 220)
+        }
+        if (rows.isNotEmpty()) rows += ui.divider()
+        rows += ui.item(R.drawable.ic_bookmarks, "Preferiti", value = state.liveBookmarks.size.takeIf { it > 0 }?.toString()) { m.openScreen(Screen.BOOKMARKS) }
+        if (state.link != null) rows += ui.item(R.drawable.ic_pc, "Il tuo PC", value = m.pcState()) { m.openScreen(Screen.PC) }
+        rows += ui.item(R.drawable.ic_settings, "Impostazioni", value = m.newerVersion()?.let { "c’è la $it" }) { m.openScreen(Screen.SETTINGS) }
+        show(tab.label(), if (onPage) UrlRules.displayHost(tab.url) else state.workspace()?.name, quickRow, rows)
+    }
+
+    // ------------------------------------------------------------------ indirizzo e ricerca
+
+    private class Hit(val lead: View, val title: String, val value: String?, val strong: Boolean = false, val run: () -> Unit)
+
+    private fun lead(res: Int, strong: Boolean = false) = ui.icon(res, 21, if (strong) ui.c.accentInk else ui.c.muted)
+
+    /** Il campo per scrivere: indirizzi, ricerche, scorciatoie «!yt». */
+    private fun input(hint: String, text: String, onChange: (String) -> Unit) = ui.edit(hint, text).apply {
+        setSelectAllOnFocus(true)
+        inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI
+        imeOptions = EditorInfo.IME_ACTION_GO or EditorInfo.IME_FLAG_NO_EXTRACT_UI
+        addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+            override fun afterTextChanged(s: Editable?) = onChange(s?.toString().orEmpty())
+        })
+        setOnEditorActionListener { v, action, event ->
+            val enter = action == EditorInfo.IME_ACTION_GO || (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            if (enter && v.text.isNotBlank()) m.navigate(v.text.toString())
+            enter
+        }
+    }
+
+    private fun fill(list: LinearLayout, hits: List<Hit>, note: String?) {
+        list.removeAllViews()
+        for (h in hits) list.addView(ui.item(h.lead, h.title, value = h.value, strong = h.strong, onClick = then(h.run)))
+        if (hits.isEmpty() && note != null) list.addView(ui.note(note))
+    }
+
+    fun edit(initial: String) {
+        val list = ui.column()
+        var typed = false
+        fun refresh(q: String) = fill(list, if (typed && q.isNotBlank()) hits(q) else start(),
+            "Scrivi un indirizzo o una ricerca. Funzionano anche le scorciatoie: «!yt gatti» cerca su YouTube.")
+        val field = input("Cerca o scrivi un indirizzo", initial) { typed = true; refresh(it) }
+        refresh("")
+        val content = ui.column()
+        content.addView(ui.scroll(list), ui.lp(ui.MATCH, ui.WRAP, 1f))
+        content.addView(ui.field(field, ui.iconButton(R.drawable.ic_close, "Annulla") { m.closeSheet() }), ui.lp(ui.MATCH, ui.WRAP).apply { topMargin = dp(6) })
+        m.openSheet(content, "Cerca o scrivi un indirizzo", field)
+    }
+
+    /** Campo vuoto: il link copiato e qualche preferito. */
+    private fun start(): List<Hit> {
+        val out = mutableListOf<Hit>()
+        if (m.hasCopiedLink()) out += Hit(lead(R.drawable.ic_copy, true), "Apri il link copiato", null, strong = true) { m.openCopiedLink() }
+        for (b in state.liveBookmarks.take(4)) out += Hit(siteLead(b.url, b.label()), b.label(), UrlRules.displayHost(b.url)) { m.navigate(b.url) }
+        return out
+    }
+
+    /** Cosa proporre mentre scrivi: la scorciatoia (!yt), le schede già aperte, i preferiti, e cerca o vai. */
+    private fun hits(text: String): List<Hit> {
+        val q = text.trim()
+        val low = q.lowercase()
+        val out = mutableListOf<Hit>()
+        val bang = UrlRules.bangFor(q)
+        if (bang != null) out += Hit(lead(R.drawable.ic_search), "Cerca su ${bang.label}: ${bang.query}", "!${bang.key}") { m.navigate(q) }
+        state.tabs.filter { it.url != UrlRules.HOME && it.id != state.current()?.id && (it.title.lowercase().contains(low) || it.url.lowercase().contains(low)) }
+            .take(2).forEach { t -> out += Hit(lead(R.drawable.ic_tabs), t.label(), "scheda aperta") { m.closeScreens(); m.select(t) } }
+        state.liveBookmarks.filter { it.title.lowercase().contains(low) || it.url.lowercase().contains(low) }.take(2)
+            .forEach { b -> out += Hit(lead(R.drawable.ic_bookmark), b.label(), UrlRules.displayHost(b.url)) { m.navigate(b.url) } }
+        if (bang == null) {
+            val isAddress = UrlRules.looksLikeAddress(q)
+            if (isAddress) out += Hit(lead(R.drawable.ic_forward), q, "vai") { m.navigate(q) }
+            out += Hit(lead(R.drawable.ic_search), "Cerca «$q»", UrlRules.SEARCH_ENGINES[state.settings.searchEngine]?.first) {
+                m.navigate(if (isAddress) UrlRules.searchUrl(q, state.settings.searchEngine) else q)
+            }
+        }
+        return out
+    }
+
+    // ------------------------------------------------------------------ pannello unico (come F1 sul PC)
+
+    /** Opzione delle Impostazioni: schede, comandi, workspace e ricerca in un posto solo. focus = scrivi subito. */
+    fun panel(initial: String = "", focus: Boolean = false) {
+        val tab = state.current() ?: return
+        val onPage = tab.url != UrlRules.HOME
+        val list = ui.column()
+        var typed = false
+        val toPc: () -> Unit = { if (state.link == null) m.openScreen(Screen.PAIR) else send(tab) }
+        val commands = listOfNotNull(
+            if (onPage) Triple(R.drawable.ic_pc, "Manda al PC", toPc) else null,
+            Triple(R.drawable.ic_bookmarks, "Preferiti") { m.openScreen(Screen.BOOKMARKS) },
+            Triple(R.drawable.ic_pc, "Il tuo PC") { m.openScreen(Screen.PC) },
+            Triple(R.drawable.ic_settings, "Impostazioni") { m.openScreen(Screen.SETTINGS) },
+            Triple(R.drawable.ic_palette, "Tema") { m.openScreen(Screen.THEMES) },
+            Triple(R.drawable.ic_tab_new, "Nuova scheda") { m.newTab() },
+            Triple(R.drawable.ic_key, "Password") { m.openPasswords() },
+            if (onPage) Triple(R.drawable.ic_home, "Home") { m.goHome() } else null,
+        )
+        fun refresh(q: String) {
+            if (typed && q.isNotBlank()) {
+                val low = q.trim().lowercase()
+                fill(list, commands.filter { it.second.lowercase().contains(low) }.take(2).map { c -> Hit(lead(c.first), c.second, "comando", run = c.third) } + hits(q), null)
+                return
+            }
+            if (focus) return fill(list, start(), null)
+            list.removeAllViews()
+            list.addView(ui.group("Schede aperte"))
+            val tabs = state.tabsOf()
+            // La scheda aperta e le vicine, nell'ordine in cui le vedi nella griglia.
+            val from = (tabs.indexOf(tab).coerceAtLeast(0) - 2).coerceIn(0, maxOf(0, tabs.size - 6))
+            for (t in tabs.drop(from).take(6)) list.addView(ui.item(siteLead(t.url, t.label()), t.label(), value = if (t.id == tab.id) "aperta" else null, onClick = then { m.select(t) }).apply {
+                setOnLongClickListener { tabOptions(t); true }
+            })
+            list.addView(ui.item(R.drawable.ic_tabs, if (tabs.size > 6) "Tutte le ${tabs.size} schede" else "Tutte le schede") { m.openTabs() })
+        }
+        val field = input("Cerca schede, pagine, comandi", initial) { typed = true; refresh(it) }
+        refresh("")
+        val content = ui.column()
+        content.addView(ui.scroll(list), ui.lp(ui.MATCH, ui.WRAP, 1f))
+        if (onPage) {
+            val starred = state.isBookmarked(tab.url)
+            content.addView(strip(listOfNotNull(
+                ui.chip("Manda al PC", res = R.drawable.ic_pc) { toPc() },
+                ui.chip(if (starred) "Togli dai preferiti" else "Preferito", res = if (starred) R.drawable.ic_bookmark_filled else R.drawable.ic_bookmark, onClick = then { m.toggleBookmark(tab) }),
+                ui.chip("Home", res = R.drawable.ic_home, onClick = then { m.goHome() }),
+                if (pages.viewOf(tab.id)?.canGoForward() == true) ui.chip("Avanti", res = R.drawable.ic_forward, onClick = then { forward(tab) }) else null,
+                ui.chip("Condividi", res = R.drawable.ic_share, onClick = then { m.share(tab) }),
+                ui.chip("Versione desktop", res = R.drawable.ic_phone, selected = state.settings.desktopSite, onClick = then { desktop(!state.settings.desktopSite); m.reloadCurrent() }),
+            )))
+        }
+        content.addView(strip(state.workspaces.map { ws ->
+            ui.chip(ws.name, ws.color, selected = ws.id == state.activeWorkspace) {
+                if (ws.id != state.activeWorkspace) { state.activeWorkspace = ws.id; m.show(); panel() }
+            }.apply { setOnLongClickListener { workspace(ws); true } }
+        } + ui.chip("", res = R.drawable.ic_plus) { workspace(null) }.apply { contentDescription = "Nuovo workspace" }))
+        content.addView(ui.field(field, ui.iconButton(R.drawable.ic_tab_new, "Nuova scheda") { m.newTab() }, ui.iconButton(R.drawable.ic_settings, "Impostazioni") { m.openScreen(Screen.SETTINGS) }),
+            ui.lp(ui.MATCH, ui.WRAP).apply { topMargin = dp(4) })
+        // Senza questo il campo prenderebbe il fuoco da solo.
+        content.isFocusableInTouchMode = true
+        m.openSheet(content, "Schede e comandi", if (focus) field else null)
+        if (!focus) content.requestFocus()
+    }
+
+    // ------------------------------------------------------------------ manda al PC
+
+    /** Scegli dove si apre sul PC. L'ultima scelta sta in cima. */
+    fun send(tab: Tab) {
+        val pc = state.link ?: return m.openScreen(Screen.PAIR)
+        val rows = mutableListOf<View>()
+        fun last(target: String) = if (target == pc.lastTarget) "ultima scelta" else null
+        fun place(name: String, color: Int?) = "ws:$name".let { ui.item(dotLead(color), name, value = last(it), strong = it == pc.lastTarget, onClick = then { m.sendToPc(tab, it) }) }
+        val (first, others) = pc.workspaces.partition { "ws:${it.first}" == pc.lastTarget }
+        for ((name, color) in first) rows += place(name, color)
+        for ((target, icon, text) in listOf(
+            Triple("tab", R.drawable.ic_tab_new, "Scheda nuova"), Triple("window", R.drawable.ic_external, "Finestra nuova"), Triple("ask", R.drawable.ic_info, "Chiedi sul PC"),
+        ).sortedByDescending { it.first == pc.lastTarget })
+            rows += ui.item(icon, text, value = last(target), strong = target == pc.lastTarget, onClick = then { m.sendToPc(tab, target) })
+        if (others.isNotEmpty()) rows += ui.group("In un workspace del PC")
+        for ((name, color) in others) rows += place(name, color)
+        rows += ui.note("Tieni premuto il pulsante ${if (state.settings.bar == "pannello") "in basso a destra" else "del menu"} per mandarla subito con l’ultima scelta.")
+        show("Manda a ${pc.pcName}", tab.label(), rows = rows)
+    }
+
+    // ------------------------------------------------------------------ opzioni di schede, preferiti, workspace
+
+    fun tabOptions(t: Tab) {
+        val rows = mutableListOf<View>()
+        val pc = state.link
+        if (pc != null && t.url != UrlRules.HOME)
+            rows += ui.item(R.drawable.ic_pc, "Manda al PC", value = m.targetLabel(pc.lastTarget), strong = true, onClick = then { m.sendToPc(t, pc.lastTarget) })
+        for (ws in state.workspaces.filter { it.id != t.workspace }) rows += ui.item(dotLead(ws.color), "Sposta in ${ws.name}", onClick = then {
+            state.moveTab(t.id, ws.id); m.show(); m.refreshScreen(); m.say("Spostata in ${ws.name}")
+        })
+        if (state.tabsOf(t.workspace).size > 1) rows += ui.item(R.drawable.ic_tabs, "Chiudi le altre", onClick = then { m.closeAll(keep = t) })
+        if (t.url != UrlRules.HOME || state.tabsOf(t.workspace).size > 1) rows += ui.item(R.drawable.ic_close, "Chiudi", onClick = then { m.closeTab(t.id) })
+        if (rows.isEmpty()) return
+        show(t.label(), UrlRules.displayHost(t.url).takeIf { t.url != UrlRules.HOME }, rows = rows)
+    }
+
+    fun bookmarkOptions(b: Bookmark) = show(b.label(), UrlRules.displayHost(b.url), rows = listOf(
+        ui.item(R.drawable.ic_tab_new, "Apri in una scheda nuova") { m.newTab(b.url) },
+        ui.item(R.drawable.ic_notes, "Cambia nome") { renameBookmark(b) },
+        ui.item(R.drawable.ic_trash, "Togli dai preferiti", onClick = then { state.removeBookmark(b.url); bookmarksChanged(); m.say("Tolto dai preferiti") }),
+    ))
+
+    private fun bookmarksChanged() {
+        m.scheduleSave(); m.link.sync()
+        if (m.stack.isEmpty()) m.show() else m.refreshScreen()
+    }
+
+    private fun renameBookmark(b: Bookmark) {
+        val name = ui.edit("Nome", b.title)
+        show("Cambia nome", UrlRules.displayHost(b.url), rows = listOf(box(name), buttons("Salva") { state.renameBookmark(b.url, name.text.toString()); bookmarksChanged() }), focus = name)
+    }
+
+    private fun box(e: EditText) = ui.row().apply {
+        background = ui.round(ui.c.row, 14f, ui.c.edge2)
+        setPadding(dp(14), 0, dp(14), 0)
+        addView(e, ui.lp(0, dp(50), 1f))
+        layoutParams = ui.lp(ui.MATCH, ui.WRAP).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) }
+    }
+
+    private fun buttons(yes: String, danger: Boolean = false, extra: View? = null, run: () -> Unit) = ui.row().apply {
+        setPadding(dp(4), dp(12), dp(4), dp(4))
+        if (extra != null) addView(extra)
+        addView(View(m), ui.lp(0, 1, 1f))
+        addView(ui.button("Annulla") { m.closeSheet() })
+        addView(ui.button(yes, primary = !danger, danger = danger) { m.closeSheet(); run() }, ui.lp(ui.WRAP, ui.WRAP).apply { marginStart = dp(8) })
+    }
+
+    /** Una domanda prima di ciò che non si può annullare. */
+    fun confirm(title: String, text: String, yes: String, run: () -> Unit) = show(title, rows = listOf(ui.note(text), buttons(yes, danger = true, run = run)))
+
+    /** Nuovo workspace (ws = null) o modifica: nome, colore, elimina. */
+    fun workspace(ws: Workspace?) {
+        var color = ws?.color ?: Themes.WORKSPACE_COLORS.firstOrNull { c -> state.workspaces.none { it.color == c } } ?: Themes.WORKSPACE_COLORS[0]
+        val name = ui.edit("Nome del workspace", ws?.name ?: "")
+        val dots = ui.row()
+        fun drawDots() {
+            dots.removeAllViews()
+            Themes.WORKSPACE_COLORS.forEachIndexed { i, c ->
+                dots.addView(ui.row(View(m).apply {
+                    background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setColor(c); if (c == color) setStroke(dp(3), ui.c.text) }
+                    layoutParams = ui.lp(dp(32), dp(32))
+                }, gravity = Gravity.CENTER).apply {
+                    contentDescription = "Colore ${i + 1}"
+                    isSelected = c == color
+                    setOnClickListener { color = c; drawDots() }
+                }, ui.lp(dp(48), dp(48)))
+            }
+        }
+        drawDots()
+        val again = { if (m.stack.lastOrNull() == Screen.TABS) m.refreshScreen() else if (state.settings.bar == "pannello" && m.stack.isEmpty()) panel() }
+        val delete = if (ws != null && state.workspaces.size > 1) ui.button("Elimina", danger = true) {
+            val n = state.tabsOf(ws.id).count { it.url != UrlRules.HOME }
+            val remove = { m.closeSheet(); state.deleteWorkspace(ws.id); m.show(); again() }
+            if (n == 0) remove() else confirm("Eliminare ${ws.name}?", if (n == 1) "Si chiude anche la sua scheda." else "Si chiudono anche le sue $n schede.", "Elimina", remove)
+        } else null
+        show(if (ws == null) "Nuovo workspace" else "Modifica workspace", rows = listOf(box(name),
+            HorizontalScrollView(m).apply { isHorizontalScrollBarEnabled = false; addView(dots); setPadding(0, dp(8), 0, 0) },
+            buttons(if (ws == null) "Crea" else "Salva", extra = delete) {
+                if (ws == null) {
+                    val created = state.addWorkspace(name.text.toString())
+                    created.color = color
+                    state.activeWorkspace = created.id
+                } else {
+                    ws.name = name.text.toString().trim().ifEmpty { ws.name }.take(30)
+                    ws.color = color
+                }
+                m.show(); again()
+            }), focus = name)
+    }
+
+    // ------------------------------------------------------------------ scelte e password
+
+    fun engines() = show("Motore di ricerca", rows = UrlRules.SEARCH_ENGINES.map { (key, v) ->
+        val on = key == state.settings.searchEngine
+        ui.item(if (on) ui.icon(R.drawable.ic_check, 21, ui.c.accentInk) else ui.space(21, 21), v.first, strong = on, onClick = then {
+            state.settings.searchEngine = key
+            m.show(); m.refreshScreen()
+        }).apply { isSelected = on }
+    })
+
+    fun accounts(origin: String, list: List<PwEntry>, pick: (PwEntry) -> Unit) =
+        show("Scegli un account", SyncRules.hostOf(origin), rows = list.map { a -> ui.item(R.drawable.ic_key, a.user(), onClick = then { pick(a) }) })
+
+    fun password(e: PwEntry) {
+        val host = SyncRules.hostOf(e.origin)
+        val shown = ui.label("••••••••", 16f).apply { setPadding(dp(12), dp(4), dp(12), dp(12)); setTextIsSelectable(true) }
+        val rows = mutableListOf<View>(shown,
+            ui.item(R.drawable.ic_lock, "Mostra") { shown.text = e.password },
+            ui.item(R.drawable.ic_copy, "Copia la password") { copy("password", e.password, secret = true); m.say("Password copiata") })
+        if (e.username.isNotEmpty()) rows += ui.item(R.drawable.ic_copy, "Copia il nome utente") { copy("nome utente", e.username); m.say("Nome utente copiato") }
+        rows += ui.item(R.drawable.ic_external, "Apri il sito") { m.newTab(e.origin) }
+        rows += ui.item(R.drawable.ic_trash, "Elimina") {
+            confirm("Eliminare la password di $host?", "È salvata solo su questo telefono: una volta eliminata non si recupera.", "Elimina") {
+                m.vault.remove(e.origin, e.username)
+                state.pwRev++
+                m.scheduleSave(); m.link.sync(); m.refreshScreen(); m.say("Password eliminata")
+            }
+        }
+        show(host, e.user(), rows = rows)
+    }
+
+    private fun copy(label: String, text: String, secret: Boolean = false) {
+        val clip = ClipData.newPlainText(label, text)
+        if (secret) clip.description.extras = PersistableBundle().apply { putBoolean("android.content.extra.IS_SENSITIVE", true) }
+        (m.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(clip)
+    }
+
+    fun neverSites() = show("Siti per cui non chiedo", rows = m.vault.never.sorted().map { o ->
+        ui.item(R.drawable.ic_key, SyncRules.hostOf(o), value = "Togli", onClick = then { m.vault.never -= o; m.vault.save(); m.refreshScreen() })
+    })
+}

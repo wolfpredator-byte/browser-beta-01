@@ -6,6 +6,13 @@ package it.varco.browser
  */
 data class VarcoTheme(val id: String, val label: String, val accent: Int, val accent2: Int?, val bg: Int, val preset: Boolean)
 
+/**
+ * Beta 0.51: i colori dell'interfaccia. ground = fondo delle pagine, tile = barre e pannelli, row = righe in rilievo,
+ * accentInk = l'accento come icona o bordo, onAccent = il testo sopra l'accento (nero sui colori chiari).
+ */
+class Palette(val light: Boolean, val ground: Int, val tile: Int, val row: Int, val rowHover: Int, val edge: Int, val edge2: Int,
+    val text: Int, val muted: Int, val dim: Int, val accent: Int, val onAccent: Int, val accentInk: Int, val good: Int, val wait: Int, val bad: Int)
+
 object Themes {
     private fun hex(s: String): Int = (0xFF000000.toInt()) or s.removePrefix("#").toInt(16)
     private fun t(id: String, label: String, accent: String, accent2: String?, bg: String, preset: Boolean) =
@@ -60,6 +67,47 @@ object Themes {
 
     /** Il secondo colore di un tema, oppure l'accento schiarito (come il PC). */
     fun accent2(theme: VarcoTheme): Int = theme.accent2 ?: mix(theme.accent, 0xFFFFFFFF.toInt(), .6f)
+
+    // ----- Beta 0.51: scuro, chiaro e OLED, con le regole del PC (strumentoTokens in lib/appearance-rules.cjs) -----
+    val MODES = listOf("scuro", "chiaro", "oled")
+
+    private fun luminance(c: Int): Double {
+        fun ch(v: Int): Double { val x = v / 255.0; return if (x <= .03928) x / 12.92 else Math.pow((x + .055) / 1.055, 2.4) }
+        return .2126 * ch(r(c)) + .7152 * ch(g(c)) + .0722 * ch(b(c))
+    }
+
+    fun contrast(a: Int, b: Int): Double {
+        val x = luminance(a); val y = luminance(b)
+        return (maxOf(x, y) + .05) / (minOf(x, y) + .05)
+    }
+
+    private const val WHITE = 0xFFFFFFFF.toInt()
+    private const val BLACK = 0xFF000000.toInt()
+
+    /** Un colore usato come scritta deve leggersi sul fondo: lo scurisco o lo schiarisco finché basta. */
+    private fun readable(c: Int, bg: Int, min: Double): Int {
+        val toward = if (luminance(bg) > .4) BLACK else WHITE
+        var out = c
+        var t = 0.0
+        while (t <= 1 && contrast(out, bg) < min) { out = mix(c, toward, t.toFloat()); t += .05 }
+        return out
+    }
+
+    fun palette(theme: VarcoTheme, mode: String): Palette {
+        val a = theme.accent
+        val light = mode == "chiaro"
+        val oled = mode == "oled"
+        val ground = if (light) mix(hex("#e7e6e2"), a, .04f) else if (oled) BLACK else mix(hex("#111113"), theme.bg, .32f)
+        val tile = if (light) mix(hex("#f5f4f0"), a, .015f) else if (oled) hex("#0b0b0c") else mix(hex("#1a1a1d"), theme.bg, .24f)
+        val ink = if (light) BLACK else WHITE
+        return Palette(light, ground, tile,
+            row = mix(tile, ink, if (light) .045f else .04f), rowHover = mix(tile, ink, if (light) .085f else .08f),
+            edge = mix(tile, ink, if (light) .13f else if (oled) .08f else .09f), edge2 = mix(tile, ink, if (light) .2f else if (oled) .14f else .15f),
+            text = hex(if (light) "#1b1b1d" else "#ececf0"), muted = hex(if (light) "#55555c" else "#a2a2ab"), dim = hex(if (light) "#8a8a90" else "#6d6d76"),
+            accent = a, onAccent = if (contrast(a, WHITE) >= contrast(a, hex("#07070e"))) WHITE else hex("#07070e"),
+            accentInk = readable(a, tile, if (light) 3.2 else 3.0),
+            good = hex(if (light) "#2e7d32" else "#58c66b"), wait = hex(if (light) "#a66300" else "#ffb638"), bad = hex(if (light) "#b3261e" else "#ff8a80"))
+    }
 
     fun toHex(c: Int): String = "#%06x".format(c and 0xFFFFFF)
 }

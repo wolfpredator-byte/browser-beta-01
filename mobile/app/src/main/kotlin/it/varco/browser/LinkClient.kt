@@ -102,7 +102,7 @@ class LinkClient {
             val code = c.responseCode
             val text = (if (code in 200..299) c.inputStream else c.errorStream)?.bufferedReader()?.use { it.readText() } ?: ""
             if (code == 403) throw Unknown()
-            if (code != 200) throw Exception(runCatching { JSONObject(text).optString("error") }.getOrNull()?.ifBlank { null } ?: "Il PC ha risposto $code")
+            if (code != 200) throw Exception(if (code == 409) "Il PC non accetta il messaggio: controlla che data e ora del telefono e del PC siano giuste" else "VARCO sul PC ha avuto un errore ($code)")
             val o = JSONObject(text)
             val plain = LinkRules.open(key, config.deviceId, o.optString("n"), o.optString("c")) ?: throw Exception("Risposta del PC non valida")
             return JSONObject(plain)

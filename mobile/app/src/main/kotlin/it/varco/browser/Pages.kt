@@ -9,8 +9,10 @@ import android.graphics.Bitmap
 import android.graphics.Rect
 import android.os.Handler
 import android.os.Looper
+import android.view.ContextThemeWrapper
 import android.view.PixelCopy
 import android.net.Uri
+import android.net.http.SslError
 import android.os.Bundle
 import android.os.Environment
 import android.os.Message
@@ -20,11 +22,13 @@ import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
 import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
+import android.webkit.RenderProcessGoneDetail
+import android.webkit.SslErrorHandler
+import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
-import android.widget.Toast
 
 /**
  * Beta 0.30: le pagine vive (una WebView per scheda sveglia).
@@ -34,6 +38,11 @@ import android.widget.Toast
 class Pages(private val activity: Activity, private val state: BrowserState, private val listener: Listener) {
     interface Listener {
         fun onPageChanged(tab: Tab)
+        /** Beta 0.51: la pagina non si è aperta, oppure è andata in crash (errors dice perché). */
+        fun onPageProblem(tab: Tab)
+        /** Beta 0.51: stai scorrendo la pagina (y e yPrima in pixel). */
+        fun onPageScroll(tab: Tab, y: Int, before: Int)
+        fun onNotice(text: String)
         fun onProgress(tab: Tab, progress: Int)
         fun onOpenTab(url: String?, from: Tab, transport: Message?)
         fun onFullscreen(view: View?, callback: WebChromeClient.CustomViewCallback?)
@@ -68,12 +77,58 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
     private val awake = LinkedHashMap<String, WebView>()
     private val sleeping = HashMap<String, Bundle>()
     val thumbs = HashMap<String, Bitmap>()
-    val icons = HashMap<String, Bitmap>()
+    val siteIcons = Icons(activity)
+    /** Beta 0.51: perché la pagina di una scheda non si vede. */
+    enum class Problem { OFFLINE, HOST, TIMEOUT, CERTIFICATE, CRASH, OTHER }
+    class PageError(val problem: Problem, val url: String, val at: Long = android.os.SystemClock.uptimeMillis())
+    val errors = HashMap<String, PageError>()
     val progress = HashMap<String, Int>()
     /** Beta 0.31: schede arrivate dal PC, da rimettere dov'eri (scroll, minuto del video) appena caricate. */
     val restore = HashMap<String, Pair<Double, Double>>()
 
     fun viewOf(tabId: String): WebView? = awake[tabId]
+
+    /** Apre un indirizzo in una scheda (anche se è sulla Home o dorme), una volta sola. */
+    fun load(tab: Tab, url: String) {
+        tab.url = url
+        tab.title = ""
+        errors.remove(tab.id)
+        val fresh = awake[tab.id] == null && sleeping[tab.id] == null
+        val view = wake(tab)
+        if (!fresh) view.loadUrl(url)
+    }
+
+    fun reload(tab: Tab) {
+        val failed = errors.remove(tab.id)
+        val view = awake[tab.id]
+        when {
+            view == null -> { wake(tab); listener.onPageChanged(tab) }
+            failed != null -> view.loadUrl(failed.url)
+            else -> view.reload()
+        }
+    }
+
+    /**
+     * Beta 0.51: la scheda va alla Home ma la pagina resta pronta dietro, così Indietro ci torna.
+     * Audio e video si fermano: dalla Home non ci sarebbe modo di farlo.
+     */
+    fun goHome(tab: Tab) {
+        snapshot(tab.id)
+        awake[tab.id]?.evaluateJavascript("document.querySelectorAll('video,audio').forEach(m=>m.pause())", null)
+        errors.remove(tab.id)
+        tab.url = UrlRules.HOME
+        tab.title = ""
+    }
+
+    /** Dalla Home alla pagina che c'era prima. false se non ce n'era una. */
+    fun backFromHome(tab: Tab): Boolean {
+        if (awake[tab.id] == null && sleeping[tab.id] == null) return false
+        val view = wake(tab)
+        val url = (view.url ?: view.copyBackForwardList().currentItem?.url)?.takeIf(UrlRules::isWebUrl) ?: return false
+        tab.url = url
+        tab.title = view.title?.takeIf { it != url } ?: ""
+        return true
+    }
 
     /** La WebView di una scheda: la sveglia se dorme, la crea se non c'è. */
     fun wake(tab: Tab): WebView {
@@ -106,7 +161,17 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
     fun destroy(id: String) {
         awake.remove(id)?.destroyQuietly()
         sleeping.remove(id)
-        thumbs.remove(id); icons.remove(id); progress.remove(id)
+        thumbs.remove(id); progress.remove(id); errors.remove(id); restore.remove(id)
+    }
+
+    fun destroyAll() { awake.keys.toList().forEach { awake.remove(it)?.destroyQuietly() } }
+
+    /** Beta 0.51: scheda chiusa ma ancora recuperabile con Annulla: tiene la cronologia, libera la memoria. */
+    fun stash(id: String) {
+        val view = awake.remove(id) ?: return
+        val b = Bundle()
+        if (view.saveState(b) != null) sleeping[id] = b
+        view.destroyQuietly()
     }
 
     private fun WebView.destroyQuietly() {
@@ -170,12 +235,52 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
 
     @SuppressLint("ClickableViewAccessibility")
     private fun create(tab: Tab): WebView {
-        val v = WebView(activity)
+        // I siti con un tema chiaro e uno scuro seguono la modalità di VARCO.
+        val v = WebView(ContextThemeWrapper(activity, if (state.settings.mode == "chiaro") R.style.Theme_Varco_Light else R.style.Theme_Varco))
         configure(v)
         v.setBackgroundColor(0xFFFFFFFF.toInt())
         CookieManager.getInstance().setAcceptThirdPartyCookies(v, true)
         v.addJavascriptInterface(PwBridge(tab, v), "VarcoPw")
+        v.setOnScrollChangeListener { _, _, y, _, before -> listener.onPageScroll(tab, y, before) }
         v.webViewClient = object : WebViewClient() {
+            override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
+                if (!request.isForMainFrame || tab.url == UrlRules.HOME) return
+                val why = error.description?.toString().orEmpty()
+                if (why.contains("ERR_ABORTED")) return
+                problem(request.url.toString(), when {
+                    why.contains("DISCONNECTED") || why.contains("NETWORK_CHANGED") -> Problem.OFFLINE
+                    why.contains("CERT") || error.errorCode == ERROR_FAILED_SSL_HANDSHAKE -> Problem.CERTIFICATE
+                    error.errorCode == ERROR_HOST_LOOKUP -> Problem.HOST
+                    error.errorCode == ERROR_TIMEOUT || error.errorCode == ERROR_CONNECT -> Problem.TIMEOUT
+                    else -> Problem.OTHER
+                })
+            }
+
+            /** Certificato non valido: la pagina non si apre (come prima), ma ora VARCO dice perché. */
+            override fun onReceivedSslError(view: WebView, handler: SslErrorHandler, error: SslError) {
+                handler.cancel()
+                if (error.url == started || error.url == tab.url) problem(error.url, Problem.CERTIFICATE)
+            }
+
+            private var started = ""
+            private fun problem(url: String, p: Problem) {
+                errors[tab.id] = PageError(p, url)
+                listener.onPageProblem(tab)
+            }
+
+            /**
+             * Il processo della pagina è finito: senza questa risposta Android chiuderebbe tutto VARCO.
+             * Se è un crash lo si dice; se il telefono aveva bisogno di memoria, la scheda dorme e si ricarica.
+             */
+            override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                if (awake[tab.id] !== view) { view.destroyQuietly(); return true }
+                awake.remove(tab.id)
+                if (detail.didCrash() && tab.url != UrlRules.HOME) errors[tab.id] = PageError(Problem.CRASH, tab.url)
+                view.destroyQuietly()
+                listener.onPageProblem(tab)
+                return true
+            }
+
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 val url = request.url.toString()
                 if (UrlRules.isWebUrl(url) || url.startsWith("about:") || url.startsWith("data:") || url.startsWith("blob:")) return false
@@ -184,6 +289,11 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
             }
 
             override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                started = url
+                // Alla Home la pagina di prima resta dietro: non deve riprendersi la scheda da sola.
+                if (tab.url == UrlRules.HOME || url.startsWith("chrome-error:")) return
+                // Subito dopo un errore Android può annunciare la pagina d'errore con lo stesso indirizzo: non lo cancella.
+                errors[tab.id]?.let { if (it.url != url || android.os.SystemClock.uptimeMillis() - it.at > 500) { errors.remove(tab.id); listener.onPageProblem(tab) } }
                 tab.url = url.takeIf { UrlRules.isWebUrl(it) } ?: tab.url
                 listener.onPageChanged(tab)
             }
@@ -194,14 +304,15 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
 
             override fun onPageFinished(view: WebView, url: String) {
                 if (SyncRules.originOf(url).isNotEmpty()) view.evaluateJavascript(passwordScript, null)
+                if (tab.url == UrlRules.HOME || errors[tab.id] != null) return
                 tab.title = view.title?.takeIf { it.isNotBlank() && it != url } ?: tab.title
                 listener.onPageChanged(tab)
                 restore.remove(tab.id)?.let { (scroll, time) -> view.evaluateJavascript(LinkRules.restoreScript(scroll, time), null) }
-                view.postDelayed({ if (awake[tab.id] === view) snapshot(tab.id, view) }, 600)
+                view.postDelayed({ if (awake[tab.id] === view && tab.url != UrlRules.HOME) snapshot(tab.id, view) }, 600)
             }
 
             override fun doUpdateVisitedHistory(view: WebView, url: String, isReload: Boolean) {
-                if (UrlRules.isWebUrl(url)) { tab.url = url; listener.onPageChanged(tab) }
+                if (UrlRules.isWebUrl(url) && tab.url != UrlRules.HOME) { tab.url = url; listener.onPageChanged(tab) }
             }
         }
         v.webChromeClient = object : WebChromeClient() {
@@ -211,11 +322,11 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
             }
 
             override fun onReceivedTitle(view: WebView, title: String?) {
-                if (!title.isNullOrBlank()) { tab.title = title; listener.onPageChanged(tab) }
+                if (!title.isNullOrBlank() && tab.url != UrlRules.HOME && errors[tab.id] == null) { tab.title = title; listener.onPageChanged(tab) }
             }
 
             override fun onReceivedIcon(view: WebView, icon: Bitmap?) {
-                if (icon != null) { icons[tab.id] = icon; listener.onPageChanged(tab) }
+                if (icon != null && view.url != null) siteIcons.put(view.url!!, icon)
             }
 
             override fun onCreateWindow(view: WebView, isDialog: Boolean, isUserGesture: Boolean, resultMsg: Message): Boolean {
@@ -243,12 +354,13 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
         transport.sendToTarget()
     }
 
-    private fun download(url: String, userAgent: String, disposition: String?, mime: String?) {
+    /** true se il download è partito. */
+    fun download(url: String, userAgent: String = defaultUa, disposition: String? = null, mime: String? = null): Boolean {
         if (!UrlRules.isWebUrl(url)) {
-            Toast.makeText(activity, "Questo file non si può scaricare", Toast.LENGTH_SHORT).show()
-            return
+            listener.onNotice("Questo file non si può scaricare")
+            return false
         }
-        try {
+        return try {
             val name = URLUtil.guessFileName(url, disposition, mime)
             val req = DownloadManager.Request(Uri.parse(url))
                 .setMimeType(mime)
@@ -258,9 +370,11 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
             CookieManager.getInstance().getCookie(url)?.let { req.addRequestHeader("Cookie", it) }
             (activity.getSystemService(Activity.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
-            Toast.makeText(activity, "Download di $name avviato", Toast.LENGTH_SHORT).show()
+            listener.onNotice("Download di $name avviato")
+            true
         } catch (e: Exception) {
-            Toast.makeText(activity, "Download non riuscito", Toast.LENGTH_SHORT).show()
+            listener.onNotice("Download non riuscito")
+            false
         }
     }
 
@@ -282,7 +396,7 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
             if (url.startsWith("javascript:") || url.startsWith("file:") || url.startsWith("content:")) return
             activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE))
         } catch (_: Exception) {
-            Toast.makeText(activity, "Nessuna app può aprire questo link", Toast.LENGTH_SHORT).show()
+            listener.onNotice("Nessuna app può aprire questo link")
         }
     }
 }

@@ -25,10 +25,14 @@ class Link(private val state: BrowserState, private val vault: Vault, private va
     interface Listener {
         fun onLinkChanged()
         fun onIncoming(tabs: List<Incoming>)
-        fun onSent(tab: OutTab, viaRelay: Boolean)
+        /** Beta 0.51: com'è finito l'invio di una scheda appena mandata, oppure rimasta in coda. Arriva sempre. */
+        fun onSendResult(tab: OutTab, result: SendResult)
         fun onUnpaired(reason: String)
         fun onSynced(bookmarks: Boolean, passwords: Boolean)
     }
+
+    /** PC = aperta sul PC, RELAY = partita via internet, QUEUED = il PC non risponde, LATER = troppo lunga per internet, REFUSED = il PC non la vuole. */
+    enum class SendResult { PC, RELAY, QUEUED, LATER, REFUSED }
 
     private class SyncResult(val bookmarks: List<Bookmark>?, val passwords: List<PwEntry>?, val bm: String, val pw: String?, val bmRev: Int, val pwRev: Int)
 
@@ -39,6 +43,10 @@ class Link(private val state: BrowserState, private val vault: Vault, private va
     private val main = Handler(Looper.getMainLooper())
     private var polling = false
     private var busy = false
+    /** Beta 0.51: schede mandate adesso, di cui dire l'esito; e chi aspetta il risultato di «Controlla». */
+    private val watched = mutableSetOf<String>()
+    private val checks = mutableListOf<() -> Unit>()
+    private var again = false
 
     /** Raggiungibile all'ultimo tentativo. */
     var reachable = false
@@ -90,6 +98,7 @@ class Link(private val state: BrowserState, private val vault: Vault, private va
                 result.onSuccess { reply ->
                     applyPcInfo(config, reply)
                     state.link = config
+                    // Schede rimaste in coda da un abbinamento precedente: partono al primo giro.
                     reachable = true
                     lastError = ""
                     listener.onLinkChanged()
@@ -100,11 +109,12 @@ class Link(private val state: BrowserState, private val vault: Vault, private va
         }
     }
 
-    fun unpair(tellPc: Boolean = true) {
+    /** keepQueue: se è il PC a non riconoscerti più, le schede in coda aspettano il prossimo abbinamento. */
+    fun unpair(tellPc: Boolean = true, keepQueue: Boolean = false) {
         val config = state.link ?: return
         stopPolling()
         state.link = null
-        state.outbox.clear()
+        if (!keepQueue) state.outbox.clear()
         reachable = false
         relayOk = false
         listener.onLinkChanged()
@@ -114,15 +124,26 @@ class Link(private val state: BrowserState, private val vault: Vault, private va
     /** Mette una scheda in coda e prova subito a mandarla. */
     fun send(tab: OutTab) {
         state.outbox += tab
+        watched += tab.id
         listener.onLinkChanged()
+        sync()
+    }
+
+    /** Beta 0.51: un giro adesso, e done quando è finito (reachable, relayOk e lastError dicono com'è andata). */
+    fun check(done: () -> Unit) {
+        if (state.link == null) return done()
+        checks += done
         sync()
     }
 
     /** Un giro: trova il PC, prende le schede che ti ha mandato, manda quelle in coda. Fuori casa, lo stesso via relay. */
     fun sync() {
         val config = state.link ?: return
-        if (busy) return
+        // Un giro è già in corso e non conosce la scheda appena aggiunta: ne parte subito un altro dopo.
+        if (busy) { if (watched.isNotEmpty() || checks.isNotEmpty()) again = true; return }
         busy = true
+        val watching = watched.toSet()
+        val checking = checks.toList()
         val outbox = state.outbox.toList()
         // Fotografia degli elenchi, presa qui sul thread principale; si mandano solo se serve.
         val bookmarks = state.bookmarks.toList()
@@ -134,6 +155,8 @@ class Link(private val state: BrowserState, private val vault: Vault, private va
             var reply: JSONObject? = null
             var synced: SyncResult? = null
             val sent = mutableListOf<OutTab>()
+            val refused = mutableListOf<OutTab>()
+            val tooLong = mutableListOf<OutTab>()
             val incoming = mutableListOf<JSONObject>()
             var viaRelay = false
             var relaySince = ""
@@ -154,7 +177,7 @@ class Link(private val state: BrowserState, private val vault: Vault, private va
                     }
                     for (t in outbox) {
                         val r = client.post(config, host.first, host.second, "tab", tabFields(t))
-                        if (r.optBoolean("ok", true)) sent += t
+                        if (r.optBoolean("ok", true)) sent += t else refused += t
                     }
                     reply.optJSONObject("sync")?.let { s ->
                         val pwOn = !s.isNull("pw")
@@ -178,7 +201,8 @@ class Link(private val state: BrowserState, private val vault: Vault, private va
                     val topics = LinkRules.relayTopics(secret)
                     for (t in outbox) {
                         val body = LinkRules.relayBody(config.deviceId,
-                            LinkRules.seal(key, config.deviceId, LinkRules.message("tab", tabFields(t).put("name", deviceName)).toString())) ?: continue
+                            LinkRules.seal(key, config.deviceId, LinkRules.message("tab", tabFields(t).put("name", deviceName)).toString()))
+                        if (body == null) { tooLong += t; continue }
                         client.publish(config.relay, topics.pc, body)
                         sent += t
                     }
@@ -192,7 +216,7 @@ class Link(private val state: BrowserState, private val vault: Vault, private va
                         if (now - t > LinkRules.RELAY_MAX_AGE_MS || t - now > 10 * 60 * 1000L) continue
                         if (msg.optString("type") == "tab") msg.optJSONObject("tab")?.let(incoming::add)
                     }
-                } else error = "PC non raggiungibile"
+                } else error = UNREACHABLE
             } catch (e: LinkClient.Unknown) { unknown = true; error = "Il PC non riconosce più questo telefono" }
             catch (e: Exception) { error = if (viaRelay && e is java.net.UnknownHostException) "Niente internet" else message(e) }
             val finalHost = host
@@ -201,10 +225,12 @@ class Link(private val state: BrowserState, private val vault: Vault, private va
             main.post {
                 busy = false
                 val current = state.link
-                if (current == null || current.pcId != config.pcId) return@post
-                if (unknown) { unpair(tellPc = false); listener.onUnpaired("Il PC non riconosce più questo telefono: ricollegalo dalle Impostazioni di VARCO sul PC."); return@post }
+                if (current == null || current.pcId != config.pcId) { checks.clear(); watched.clear(); again = false; return@post }
+                checks.removeAll(checking)
+                if (unknown) { watched.clear(); checks.clear(); unpair(tellPc = false, keepQueue = true); listener.onUnpaired("Il PC non riconosce più questo telefono: ricollegalo dalle Impostazioni di VARCO sul PC."); return@post }
                 val wasReachable = reachable
                 val wasRelay = relayOk
+                val wasError = lastError
                 reachable = finalHost != null && error.isEmpty()
                 relayOk = viaRelay && error.isEmpty()
                 lastError = error
@@ -241,9 +267,22 @@ class Link(private val state: BrowserState, private val vault: Vault, private va
                     while (state.seenIncoming.size > 200) state.seenIncoming.removeAt(0)
                     listener.onIncoming(fresh)
                 }
-                state.outbox.removeAll { t -> sent.any { it.id == t.id } }
-                sent.forEach { listener.onSent(it, viaRelay) }
-                if (sent.isNotEmpty() || fresh.isNotEmpty() || finalSync != null || wasReachable != reachable || wasRelay != relayOk || finalReply != null || relaySince.isNotEmpty()) listener.onLinkChanged()
+                state.outbox.removeAll { t -> sent.any { it.id == t.id } || refused.any { it.id == t.id } }
+                for (t in outbox) {
+                    val ok = sent.any { it.id == t.id }
+                    // Una scheda che era in coda da prima si racconta solo se è partita davvero.
+                    if (t.id !in watching && !ok) continue
+                    watched -= t.id
+                    listener.onSendResult(t, when {
+                        ok -> if (viaRelay) SendResult.RELAY else SendResult.PC
+                        refused.any { it.id == t.id } -> SendResult.REFUSED
+                        tooLong.any { it.id == t.id } -> SendResult.LATER
+                        else -> SendResult.QUEUED
+                    })
+                }
+                if (sent.isNotEmpty() || refused.isNotEmpty() || fresh.isNotEmpty() || finalSync != null || wasReachable != reachable || wasRelay != relayOk || wasError != lastError || finalReply != null || relaySince.isNotEmpty()) listener.onLinkChanged()
+                checking.forEach { it() }
+                if (again) { again = false; sync() }
             }
         }
     }
@@ -271,7 +310,9 @@ class Link(private val state: BrowserState, private val vault: Vault, private va
     private fun message(e: Throwable): String = when (e) {
         is LinkClient.Unknown -> "Codice scaduto o non valido: mostra un QR nuovo sul PC"
         is SocketTimeoutException -> "Il PC non risponde"
-        is java.net.ConnectException -> "PC non raggiungibile"
+        is java.net.ConnectException -> UNREACHABLE
         else -> e.message ?: "Errore di rete"
     }
+
+    companion object { const val UNREACHABLE = "Non raggiungibile: apri VARCO sul PC, sulla stessa Wi-Fi" }
 }

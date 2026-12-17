@@ -11,6 +11,8 @@ import java.io.File
  */
 class Store(ctx: Context) {
     private val file = File(ctx.filesDir, "state.json")
+    /** Beta 0.51: l'abbinamento col PC sta da solo, fuori dal backup di Google (contiene il segreto del QR). */
+    private val linkFile = File(ctx.filesDir, "link.json")
 
     fun load(): BrowserState {
         val s = BrowserState()
@@ -19,8 +21,26 @@ class Store(ctx: Context) {
         } catch (_: Exception) {
             // File rovinato: si riparte puliti, ensureValid crea il workspace di base.
         }
+        // Fino alla 0.50 l'abbinamento stava in state.json: se link.json non c'è ancora si legge da lì (in read).
+        try {
+            if (linkFile.exists()) s.link = readLink(JSONObject(linkFile.readText()).optJSONObject("link"))
+        } catch (_: Exception) { }
         s.ensureValid()
         return s
+    }
+
+    private fun readLink(l: JSONObject?): LinkConfig? {
+        val secret = l?.optString("secret").orEmpty()
+        if (l == null || secret.isEmpty() || l.optString("pcId").isEmpty()) return null
+        return LinkConfig(
+            l.getString("pcId"), l.optString("pcName", "PC"),
+            l.optJSONArray("hosts")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList(),
+            l.optInt("port", LinkRules.HTTP_PORT), secret, l.optString("deviceId").ifEmpty { LinkRules.newId(16) },
+            l.optString("lastHost"),
+            l.optJSONArray("workspaces")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { w ->
+                w.optString("name") to (if (w.has("color")) w.optInt("color") else null) } } ?: emptyList(),
+            l.optString("lastTarget", "tab"), l.optLong("lastContact"), l.optString("relay"), l.optString("relaySince"),
+            l.optString("syncBm"), l.optString("syncPw"), l.optInt("sentBmRev", -1), l.optInt("sentPwRev", -1))
     }
 
     private fun read(o: JSONObject, s: BrowserState) {
@@ -28,6 +48,13 @@ class Store(ctx: Context) {
             s.settings.theme = it.optString("theme", "varco")
             s.settings.searchEngine = it.optString("searchEngine", "google").takeIf { e -> e in UrlRules.SEARCH_ENGINES } ?: "google"
             s.settings.desktopSite = it.optBoolean("desktopSite", false)
+            s.settings.mode = it.optString("mode").takeIf { m -> m in Themes.MODES } ?: "scuro"
+            s.settings.bar = if (it.optString("bar") == "pannello") "pannello" else "una"
+            s.settings.shrinkBar = it.optBoolean("shrinkBar", true)
+            s.settings.updateChecked = it.optLong("updateChecked")
+            s.settings.updateVersion = it.optString("updateVersion")
+            s.settings.updateUrl = it.optString("updateUrl")
+            s.settings.updateTold = it.optString("updateTold")
         }
         o.optJSONArray("workspaces")?.let { a ->
             for (i in 0 until a.length()) {
@@ -49,18 +76,7 @@ class Store(ctx: Context) {
                 )
             }
         }
-        o.optJSONObject("link")?.let { l ->
-            val secret = l.optString("secret")
-            if (secret.isNotEmpty() && l.optString("pcId").isNotEmpty()) s.link = LinkConfig(
-                l.getString("pcId"), l.optString("pcName", "PC"),
-                l.optJSONArray("hosts")?.let { a -> (0 until a.length()).map { a.optString(it) } } ?: emptyList(),
-                l.optInt("port", LinkRules.HTTP_PORT), secret, l.optString("deviceId").ifEmpty { LinkRules.newId(16) },
-                l.optString("lastHost"),
-                l.optJSONArray("workspaces")?.let { a -> (0 until a.length()).mapNotNull { a.optJSONObject(it) }.map { w ->
-                    w.optString("name") to (if (w.has("color")) w.optInt("color") else null) } } ?: emptyList(),
-                l.optString("lastTarget", "tab"), l.optLong("lastContact"), l.optString("relay"), l.optString("relaySince"),
-                l.optString("syncBm"), l.optString("syncPw"), l.optInt("sentBmRev", -1), l.optInt("sentPwRev", -1))
-        }
+        s.link = readLink(o.optJSONObject("link"))
         o.optJSONArray("outbox")?.let { a ->
             for (i in 0 until a.length()) {
                 val t = a.optJSONObject(i) ?: continue
@@ -80,13 +96,17 @@ class Store(ctx: Context) {
     fun save(s: BrowserState) {
         val o = JSONObject()
             .put("version", 1)
-            .put("settings", JSONObject().put("theme", s.settings.theme).put("searchEngine", s.settings.searchEngine).put("desktopSite", s.settings.desktopSite))
+            .put("settings", JSONObject().put("theme", s.settings.theme).put("searchEngine", s.settings.searchEngine).put("desktopSite", s.settings.desktopSite)
+                .put("mode", s.settings.mode).put("bar", s.settings.bar).put("shrinkBar", s.settings.shrinkBar)
+                .put("updateChecked", s.settings.updateChecked).put("updateVersion", s.settings.updateVersion)
+                .put("updateUrl", s.settings.updateUrl).put("updateTold", s.settings.updateTold))
             .put("workspaces", JSONArray().apply { s.workspaces.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("color", it.color)) } })
             .put("tabs", JSONArray().apply {
                 s.tabs.forEach { put(JSONObject().put("id", it.id).put("workspace", it.workspace).put("url", it.url).put("title", it.title).put("lastUsed", it.lastUsed)) }
             })
             .put("activeWorkspace", s.activeWorkspace)
             .put("activeTab", JSONObject(s.activeTab as Map<*, *>))
+        val link = JSONObject()
             .put("link", s.link?.let { l ->
                 JSONObject().put("pcId", l.pcId).put("pcName", l.pcName).put("hosts", JSONArray(l.hosts)).put("port", l.port)
                     .put("secret", l.secret).put("deviceId", l.deviceId).put("lastHost", l.lastHost).put("lastTarget", l.lastTarget)
@@ -94,12 +114,18 @@ class Store(ctx: Context) {
                     .put("syncBm", l.syncBm).put("syncPw", l.syncPw).put("sentBmRev", l.sentBmRev).put("sentPwRev", l.sentPwRev)
                     .put("workspaces", JSONArray().apply { l.workspaces.forEach { (n, c) -> put(JSONObject().put("name", n).apply { if (c != null) put("color", c) }) } })
             } ?: JSONObject.NULL)
-            .put("outbox", JSONArray().apply { s.outbox.forEach { put(JSONObject().put("id", it.id).put("url", it.url).put("title", it.title)
+        o.put("outbox", JSONArray().apply { s.outbox.forEach { put(JSONObject().put("id", it.id).put("url", it.url).put("title", it.title)
                 .put("scroll", it.scroll).put("time", it.time).put("target", it.target)) } })
             .put("seenIncoming", JSONArray(s.seenIncoming))
             .put("bookmarks", SyncRules.bookmarksToJson(s.bookmarks)).put("bmRev", s.bmRev).put("pwRev", s.pwRev)
-        val tmp = File(file.parentFile, "state.json.tmp")
+        // Prima l'abbinamento: se il telefono si spegne a metà, quello di state.json vecchio è ancora al suo posto.
+        write(linkFile, link)
+        write(file, o)
+    }
+
+    private fun write(target: File, o: JSONObject) {
+        val tmp = File(target.parentFile, target.name + ".tmp")
         tmp.writeText(o.toString())
-        if (!tmp.renameTo(file)) { file.delete(); tmp.renameTo(file) }
+        if (!tmp.renameTo(target)) { target.delete(); tmp.renameTo(target) }
     }
 }

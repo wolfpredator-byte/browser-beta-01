@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Beta 0.51 (Android 11): il segreto dell'abbinamento e le password non finiscono nel backup di Google. -->
+<full-backup-content>
+    <exclude domain="file" path="link.json"/>
+    <exclude domain="file" path="link.json.tmp"/>
+    <exclude domain="file" path="passwords.bin"/>
+    <exclude domain="file" path="passwords.bin.tmp"/>
+</full-backup-content>

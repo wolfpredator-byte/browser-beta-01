@@ -10,8 +10,8 @@ android {
         applicationId = "it.varco.browser"
         minSdk = 30
         targetSdk = 36
-        versionCode = 33000
-        versionName = "0.33.0"
+        versionCode = 51000
+        versionName = "0.51.0"
     }
 
     buildTypes {

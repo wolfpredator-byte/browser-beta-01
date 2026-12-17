@@ -4,6 +4,55 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.51.0 — VARCO per Android rifatto: interfaccia nuova, invii sinceri, avviso di aggiornamento
+
+APK: `dist\VARCO-Android-0.51.0.apk`, da installare **sopra** la 0.33 senza disinstallarla: schede, preferiti, password e collegamento col PC restano.
+Installer PC: `dist\VARCO Setup 0.51.0.exe`. Sul PC cambia solo il numero di versione.
+
+### Cosa cambia
+- **Una barra sola in basso:** indirizzo, schede, menu. Il menu è corto; il resto sta in una pagina Impostazioni.
+- **Pannello unico, se lo preferisci.** Impostazioni → Barra in basso: un solo pulsante apre schede, ricerca e comandi, come F1 sul PC.
+- **La barra si riduce mentre leggi** e torna appena scorri in su. Si può spegnere.
+- **Scuro, Chiaro e OLED**, con gli stessi colori del PC in tutti i temi.
+- **Schede in griglia**, con ricerca. Si chiudono anche trascinandole di lato, e «Annulla» le riporta dov’erano. C’è anche «Chiudi tutte».
+- **«Manda al PC» dice com’è andata davvero:** aperta sul PC, passata da internet, oppure in coda.
+- **Pagina «Il tuo PC»:** se è raggiungibile, cosa aspetta in coda, «Controlla».
+- **Avviso di aggiornamento.** Una volta al giorno VARCO guarda su GitHub se c’è un APK nuovo. L’installazione la confermi tu. Dalla 0.33 alla 0.51 si passa ancora a mano.
+
+### Corretto
+- Una pagina che non si apre ora spiega il motivo e offre «Riprova».
+- Se Android chiude una pagina pesante, VARCO resta aperto e la ricarica.
+- Ogni indirizzo veniva caricato due volte.
+- Andando alla Home la pagina si perdeva: ora Indietro la riporta.
+- Se il PC non riconosce più il telefono, le schede in coda restano e partono al nuovo collegamento.
+- Con la tastiera aperta la pagina si accorcia: il campo in cui scrivi resta in vista.
+- Il segreto del collegamento non finisce più nel backup di Google.
+
+### Test da fare
+- [ ] **T463**: installa l’APK sopra la 0.33: ritrovi schede, preferiti, password e il PC collegato.
+- [ ] **T464**: da una pagina, menu → «Manda al PC»: l’avviso dice «Aperta sul PC» e la scheda è lì.
+- [ ] **T465**: chiudi VARCO sul PC e manda una scheda: dice che è in coda. Riapri VARCO: parte da sola.
+- [ ] **T466**: dal PC manda una scheda al telefono e tocca «Apri».
+- [ ] **T467**: nella griglia tocca una scheda per aprirla, trascinane una per chiuderla, poi «Annulla».
+- [ ] **T468**: in una pagina lunga scorri in giù e in su: la barra si riduce e torna, senza scatti.
+- [ ] **T469**: Impostazioni → Barra in basso → «Pannello unico»: prova schede, ricerca e comandi.
+- [ ] **T470**: passa tra Scuro, Chiaro e OLED: testi e icone di sistema si leggono sempre.
+- [ ] **T471**: metti il telefono in modalità aereo e apri un sito; togli la modalità aereo e premi «Riprova».
+- [ ] **T472**: scrivi in un campo in fondo a una pagina: la tastiera non lo copre.
+- [ ] **T473**: accedi a un sito con una password salvata, usando impronta o PIN.
+- [ ] **T474**: scarica un file, carica una foto su un sito, guarda un video a schermo intero.
+- [ ] **T475**: gesto Indietro da pannelli, pagine, siti e Home: torna sempre di un passo.
+
+**Stato:**
+- **L’app non è mai stata aperta su un telefono.** Schermate e tocchi sono provati sul PC con Robolectric, che esegue il codice vero dell’app ma non mostra i siti.
+- Così sono passati: le due barre, le tre modalità, testo al 130%, orizzontale, errori, «Annulla», trascinamento, dati nel formato della 0.33, riavvio.
+- Il collegamento è provato contro il codice vero del PC: abbinamento, invio, coda, scheda dal PC, telefono dimenticato, nuovo abbinamento.
+- **Non provati:** siti veri, tastiera e gesti veri, barra che si riduce, fotocamera e QR, impronta, scaricamento e installazione dell’aggiornamento, invio da fuori casa, l’installer del PC.
+- **Limiti:** cambiando modalità, i siti già aperti passano a chiaro o scuro solo se li riapri. L’emulatore Android non parte finché la virtualizzazione (SVM) è spenta nel BIOS.
+- **Installer PC con firma Widevine valida** (castLabs EVS), controllata durante la costruzione. La riproduzione su Netflix, Prime Video e Disney+ non è stata provata.
+
+---
+
 ## Beta 0.50.0 — F11 accende la modalità compatta, via la modalità zen
 
 Installer PC: `dist\VARCO Setup 0.50.0.exe`.

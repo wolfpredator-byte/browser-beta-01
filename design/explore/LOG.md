@@ -352,3 +352,16 @@ Brief: `design/BRIEF-impostazioni.md`, con l'inventario della 0.48.1 e i difetti
 - **Scelta:** approvata. La 0.49.0 porta la pagina in VARCO, la 0.49.1 aggiunge permessi dei siti e link verso le app.
 
 Per aprirlo: doppio clic su `impostazioni-round-1/index.html`, oppure `node design/explore/serve.cjs`.
+
+## 2026-12-17 · VARCO per Android · Round 1 (android-round-1/)
+Brief: `design/BRIEF-android.md`, con l'inventario della 0.33 e i difetti trovati leggendo il codice (l'app non è stata vista girare). Stile già deciso (VARCO su PC): qui si confronta la **struttura**.
+- **A · Una barra:** com'è oggi, più ordinata. Indirizzo, schede, menu.
+- **B · Schede in vista:** le schede sopra l'indirizzo, come sul PC.
+- **C · Un pannello solo:** un pulsante apre schede, ricerca e comandi, come F1.
+- **Uguale nelle tre:** menu corto, Impostazioni a parte, barra che si ritira, esito vero degli invii, «Il tuo PC», pressione lunga, Condividi da un'altra app.
+- **Stati:** in casa, fuori casa, PC spento con coda, mai collegato, pagina in errore, 50 schede, testo al 130%.
+- **Misurato:** bersagli di almeno 44 px in tutte le scene; testo secondario almeno 5,5:1 nei 23 temi per i tre modi.
+- **Corretto provandola:** in B il «+» finiva fuori vista e le schede strette erano larghe 36 px.
+- **Scelta dell'utente:** A come struttura, C come opzione nelle Impostazioni. Il resto va bene così. Nell'app dalla 0.51.0.
+
+Per aprirlo: doppio clic su `android-round-1/index.html`, oppure `node design/explore/serve.cjs`.

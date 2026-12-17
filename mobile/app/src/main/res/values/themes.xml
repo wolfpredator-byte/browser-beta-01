@@ -7,6 +7,10 @@
         <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
+    <!-- Beta 0.51: solo per le pagine web in modalità chiara (prefers-color-scheme). -->
+    <style name="Theme.Varco.Light" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">@color/varco_accent</item>
+    </style>
     <color name="varco_bg">#07070E</color>
     <color name="varco_accent">#7C6CFF</color>
 </resources>

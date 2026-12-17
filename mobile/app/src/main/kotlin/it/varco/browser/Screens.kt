@@ -1,0 +1,296 @@
+package it.varco.browser
+
+import android.content.res.ColorStateList
+import android.graphics.Matrix
+import android.graphics.drawable.GradientDrawable
+import android.text.Editable
+import android.text.TextWatcher
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ProgressBar
+import kotlin.math.max
+
+/** Beta 0.51: le pagine intere dell'interfaccia. build() ne costruisce una; MainActivity tiene la pila e lo scorrimento. */
+class Screens(private val m: MainActivity) {
+    private val ui get() = m.ui
+    private val state get() = m.state
+    private val pages get() = m.pages
+    private val screenWidth get() = m.resources.displayMetrics.widthPixels
+    private fun dp(v: Int) = ui.dp(v)
+
+    /** Il testo cercato fra le schede. */
+    var tabQuery = ""
+
+    private val names = mapOf(Screen.TABS to "Schede", Screen.PC to "Il tuo PC", Screen.PAIR to "Collega il PC", Screen.SETTINGS to "Impostazioni",
+        Screen.THEMES to "Tema", Screen.BOOKMARKS to "Preferiti", Screen.PASSWORDS to "Password")
+
+    fun build(screen: Screen): View = when (screen) {
+        Screen.TABS -> tabs()
+        Screen.PC -> if (state.link == null) pair() else pc()
+        Screen.PAIR -> pair()
+        Screen.SETTINGS -> settings()
+        Screen.THEMES -> themes()
+        Screen.BOOKMARKS -> bookmarks()
+        Screen.PASSWORDS -> passwords()
+    }.apply { accessibilityPaneTitle = names[screen] }
+
+    private fun top(title: String, back: Boolean = true, vararg end: View) = ui.row().apply {
+        setPadding(dp(if (back) 6 else 18), dp(6), dp(6), dp(6))
+        minimumHeight = dp(60)
+        if (back) addView(ui.iconButton(R.drawable.ic_back, "Indietro") { m.backScreen() }.apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(4) })
+        addView(ui.line(title, 21f, bold = true).apply { isAccessibilityHeading = true }, ui.lp(0, ui.WRAP, 1f))
+        end.forEach { addView(it) }
+    }
+
+    /** Titolo fisso, righe che scorrono. Su schermi larghi le righe non si allungano all'infinito. */
+    private fun page(title: String, vararg rows: View?) = ui.column(top(title)).apply {
+        val list = ui.column(*rows.filterNotNull().toTypedArray()).apply { setPadding(dp(8), 0, dp(8), dp(24)) }
+        val side = max(0, (screenWidth - dp(680)) / 2)
+        setPadding(side, 0, side, 0)
+        addView(ui.scroll(list), ui.lp(ui.MATCH, 0, 1f))
+    }
+
+    // ------------------------------------------------------------------ schede e workspace
+
+    private fun tabs(): View {
+        val all = state.tabsOf()
+        val chips = m.sheets.strip(state.workspaces.map { ws ->
+            val n = state.tabsOf(ws.id).size
+            ui.chip(ws.name, ws.color, selected = ws.id == state.activeWorkspace, count = n) {
+                if (ws.id == state.activeWorkspace) m.sheets.workspace(ws)
+                else { state.activeWorkspace = ws.id; tabQuery = ""; m.show(); m.refreshScreen() }
+            }.apply {
+                contentDescription = "Workspace ${ws.name}, " + if (n == 1) "una scheda" else "$n schede"
+                setOnLongClickListener { m.sheets.workspace(ws); true }
+            }
+        } + ui.chip("", res = R.drawable.ic_plus) { m.sheets.workspace(null) }.apply { contentDescription = "Nuovo workspace" })
+            .apply { setPadding(dp(12), 0, dp(12), dp(6)); clipToPadding = false }
+
+        val grid = ui.column().apply { setPadding(dp(9), 0, dp(9), dp(12)) }
+        val columns = max(2, screenWidth / dp(200))
+        fun fill() {
+            grid.removeAllViews()
+            val q = tabQuery.trim().lowercase()
+            val shown = all.filter { q.isEmpty() || it.label().lowercase().contains(q) || it.url.lowercase().contains(q) }
+            shown.chunked(columns).forEach { line ->
+                val r = ui.row()
+                line.forEach { r.addView(card(it), cell()) }
+                repeat(columns - line.size) { r.addView(View(m), cell()) }
+                grid.addView(r)
+            }
+            if (shown.isEmpty()) grid.addView(ui.note("Nessuna scheda con questo testo."))
+        }
+        fill()
+        val scroll = ui.scroll(grid)
+        val content = ui.column(top("Schede", back = false, ui.iconButton(R.drawable.ic_close, "Torna alla pagina") { m.closeScreens() }), chips)
+        if (all.size > 8) {
+            val input = ui.edit("Cerca tra ${all.size} schede", tabQuery)
+            input.addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun onTextChanged(s: CharSequence?, a: Int, b: Int, c: Int) {}
+                override fun afterTextChanged(s: Editable?) { tabQuery = s?.toString().orEmpty(); fill() }
+            })
+            content.addView(ui.field(input), ui.lp(ui.MATCH, ui.WRAP).apply { setMargins(dp(14), 0, dp(14), dp(8)) })
+            // Senza questo il campo prenderebbe il fuoco da solo.
+            content.isFocusableInTouchMode = true
+        }
+        content.addView(scroll, ui.lp(ui.MATCH, 0, 1f))
+        content.addView(ui.row().apply {
+            setPadding(dp(14), dp(8), dp(14), dp(12))
+            addView(ui.button("Nuova scheda", primary = true) { m.newTab() }, ui.lp(0, ui.WRAP, 1f))
+            if (all.any { it.url != UrlRules.HOME }) addView(ui.button("Chiudi tutte") { m.closeAll() }, ui.lp(ui.WRAP, ui.WRAP).apply { marginStart = dp(8) })
+        })
+        // Porta in vista la scheda aperta (se la pagina si sta solo ridisegnando, lo scorrimento di prima vince).
+        val row = all.indexOf(state.current()) / columns
+        if (row > 1) scroll.post { if (scroll.scrollY == 0 && tabQuery.isEmpty()) scroll.scrollTo(0, row * dp(CARD + 10) - dp(60)) }
+        return content
+    }
+
+    private fun cell() = ui.lp(0, dp(CARD), 1f).apply { setMargins(dp(5), dp(5), dp(5), dp(5)) }
+
+    private fun card(t: Tab): View {
+        val c = ui.c
+        val active = t.id == state.current()?.id
+        val bmp = pages.thumbs[t.id].takeIf { pages.errors[t.id] == null }
+        val body = FrameLayout(m).apply { setBackgroundColor(c.row) }
+        when {
+            t.url == UrlRules.HOME -> body.addView(ImageView(m).apply { scaleType = ImageView.ScaleType.CENTER_CROP; setImageBitmap(m.wallpaperThumb()) })
+            bmp != null -> body.addView(ImageView(m).apply {
+                setImageBitmap(bmp)
+                // La miniatura riempie la larghezza partendo dall'alto della pagina.
+                scaleType = ImageView.ScaleType.MATRIX
+                addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ ->
+                    val s = v.width.toFloat() / bmp.width.coerceAtLeast(1)
+                    (v as ImageView).imageMatrix = Matrix().apply { setScale(s, s) }
+                }
+            })
+            // Scheda mai vista da quando VARCO è aperto: l'icona del sito al posto della foto.
+            else -> body.addView(ui.favicon(pages.siteIcons.of(t.url), UrlRules.displayHost(t.url), 44), FrameLayout.LayoutParams(dp(44), dp(44), Gravity.CENTER))
+        }
+        val head = ui.row().apply {
+            setPadding(dp(12), 0, 0, 0)
+            addView(ui.line(t.label(), 13f, bold = active), ui.lp(0, ui.WRAP, 1f))
+            addView(ui.iconButton(R.drawable.ic_close, "Chiudi ${t.label()}", size = 15) { m.closeTab(t.id) }.apply { layoutParams = ui.lp(dp(46), dp(46)) })
+        }
+        return SwipeCard(m) { m.closeTab(t.id) }.apply {
+            addView(head)
+            addView(body, ui.lp(ui.MATCH, 0, 1f))
+            background = ui.round(c.tile, 16f)
+            // Il bordo sta in primo piano, sopra la miniatura: così si vede tutto intorno.
+            foreground = ui.round(0, 16f, if (active) c.accentInk else c.edge2, if (active) 2f else 1f)
+            ui.clip(this, 16f)
+            contentDescription = t.label() + if (active) ", aperta" else ""
+            setOnClickListener { m.closeScreens(); m.select(t) }
+            setOnLongClickListener { m.sheets.tabOptions(t); true }
+        }
+    }
+
+    // ------------------------------------------------------------------ il tuo PC
+
+    private fun pc(): View {
+        val pc = state.link!!
+        val link = m.link
+        val text = when {
+            link.reachable -> "In casa, raggiungibile"
+            link.relayOk -> "Fuori casa: le schede passano via internet, cifrate"
+            link.lastError.isNotEmpty() -> link.lastError
+            else -> "Non ancora controllato"
+        }
+        val status = ui.row(ui.dot(if (link.reachable || link.relayOk) ui.c.good else ui.c.wait, 11).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(14) }).apply {
+            setPadding(dp(16), dp(4), dp(12), dp(12))
+            addView(ui.column(ui.label(pc.pcName, 16f, bold = true), ui.label(text, 13.5f, ui.c.muted).apply { setPadding(0, dp(5), dp(10), 0); setLineSpacing(0f, 1.2f) }), ui.lp(0, ui.WRAP, 1f))
+            if (m.checking) addView(FrameLayout(m).apply {
+                contentDescription = "Controllo in corso"
+                addView(ProgressBar(m).apply { indeterminateTintList = ColorStateList.valueOf(ui.c.accentInk) }, FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER))
+            }, ui.lp(dp(96), dp(48)))
+            else addView(ui.button("Controlla") { m.checkPc() })
+        }
+        val rows = mutableListOf<View>(status)
+        if (pc.relay.isEmpty()) rows += ui.note("Le schede passano solo sulla Wi-Fi di casa. Per mandarle anche da fuori, sul PC accendi Impostazioni → Telefono → Anche fuori casa.")
+        if (state.outbox.isNotEmpty()) {
+            rows += ui.group(if (state.outbox.size == 1) "In coda, parte da sola" else "In coda, partono da sole")
+            for (t in state.outbox.toList()) rows += ui.item(ui.icon(R.drawable.ic_clock, 21, ui.c.muted), t.title.ifBlank { UrlRules.displayHost(t.url) }, "${UrlRules.displayHost(t.url)} · ${m.targetLabel(t.target)}",
+                end = ui.iconButton(R.drawable.ic_close, "Togli dalla coda", size = 17) { state.outbox.remove(t); m.scheduleSave(); m.refreshScreen() })
+        }
+        rows += ui.divider()
+        rows += ui.item(R.drawable.ic_qr, "Collega di nuovo con un QR") { m.openScreen(Screen.PAIR) }
+        rows += ui.item(R.drawable.ic_trash, "Scollega questo PC") {
+            m.sheets.confirm("Scollegare ${pc.pcName}?", "Schede e preferiti restano su tutti e due. " + (if (state.outbox.isNotEmpty()) "Ciò che è in coda si perde. " else "") +
+                "Per ricollegarli servirà di nuovo il QR.", "Scollega") {
+                m.link.unpair(); m.scheduleSave(); m.backScreen(); m.say("Scollegato da ${pc.pcName}")
+            }
+        }
+        return page("Il tuo PC", *rows.toTypedArray())
+    }
+
+    private fun pair(): View {
+        val steps = listOf("Sul PC apri VARCO, poi Impostazioni → Telefono.", "Premi «Collega un telefono»: compare il QR.", "Telefono e PC devono essere sulla stessa Wi-Fi.")
+        val list = ui.column().apply { setPadding(dp(12), dp(8), dp(12), dp(18)) }
+        steps.forEachIndexed { i, s ->
+            list.addView(ui.row(
+                ui.label("${i + 1}", 15f, ui.c.muted, bold = true).apply { layoutParams = ui.lp(dp(28), ui.WRAP) },
+                ui.label(s).apply { setLineSpacing(0f, 1.25f); layoutParams = ui.lp(0, ui.WRAP, 1f) }, gravity = Gravity.TOP,
+            ).apply { setPadding(0, dp(9), 0, dp(9)) })
+        }
+        fun wide(v: View) = v.apply { layoutParams = ui.lp(ui.MATCH, ui.WRAP).apply { setMargins(dp(12), 0, dp(12), dp(8)) } }
+        val queued = state.outbox.size
+        return page("Collega il PC",
+            ui.icon(R.drawable.ic_qr, 92, ui.c.accentInk).apply { (layoutParams as LinearLayout.LayoutParams).apply { gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(22); bottomMargin = dp(20) } },
+            list,
+            wide(ui.button("Inquadra il QR", primary = true) { m.scanPairingCode() }),
+            wide(ui.button("Incolla il codice") {
+                val text = m.clipText()
+                if (text.isBlank()) m.say("Gli appunti sono vuoti: sul PC premi «Copia il codice» e mandalo al telefono", ms = 6000) else m.pairWith(text)
+            }),
+            if (queued > 0) ui.note(if (queued == 1) "La scheda in coda parte appena ti colleghi." else "Le $queued schede in coda partono appena ti colleghi.") else null)
+    }
+
+    // ------------------------------------------------------------------ impostazioni
+
+    private fun settings(): View {
+        val s = state.settings
+        val newer = m.newerVersion()
+        val saved = m.vault.live.size
+        return page("Impostazioni",
+            ui.group("Aspetto"),
+            ui.segmented(listOf("scuro" to "Scuro", "chiaro" to "Chiaro", "oled" to "OLED"), ui.mode) { m.setLook(mode = it) },
+            ui.item(R.drawable.ic_palette, "Tema", value = ui.theme.label) { m.openScreen(Screen.THEMES) },
+            ui.group("Barra in basso"),
+            ui.segmented(listOf("una" to "Schede e menu", "pannello" to "Pannello unico"), s.bar) { m.setLook(bar = it) },
+            ui.note(if (s.bar == "pannello") "Un pulsante solo apre schede, comandi e ricerca, come F1 sul PC." else "Indirizzo, schede aperte e menu, ognuno col suo pulsante."),
+            ui.toggle(R.drawable.ic_down, "Riduci la barra mentre leggo", on = s.shrinkBar) { s.shrinkBar = it; m.scheduleSave() },
+            ui.group("Navigazione"),
+            ui.item(R.drawable.ic_search, "Motore di ricerca", value = UrlRules.SEARCH_ENGINES[s.searchEngine]?.first) { m.sheets.engines() },
+            ui.group("Collegamento"),
+            ui.item(R.drawable.ic_pc, state.link?.pcName ?: "Collega il PC", value = if (state.link == null) null else m.pcState()) { m.openScreen(if (state.link == null) Screen.PAIR else Screen.PC) },
+            ui.group("Password"),
+            ui.item(R.drawable.ic_key, "Password salvate in VARCO", "Solo su questo telefono", if (saved > 0) "$saved" else "nessuna") { m.openPasswords() },
+            ui.group("VARCO"),
+            if (newer != null) ui.item(R.drawable.ic_downloads, "Scarica VARCO $newer", "Adesso hai la ${m.version}", strong = true) { m.downloadUpdate() }
+            else ui.item(R.drawable.ic_downloads, if (m.checkingUpdate) "Controllo…" else "Cerca aggiornamenti", value = m.version) { m.checkUpdate(manual = true) },
+        )
+    }
+
+    private fun themes(): View {
+        val rows = mutableListOf<View>()
+        val columns = (screenWidth / dp(110)).coerceIn(4, 7)
+        for (preset in listOf(true, false)) {
+            rows += ui.group(if (preset) "Con sfondo" else "Solo colore")
+            Themes.ALL.filter { it.preset == preset }.chunked(columns).forEach { line ->
+                val r = ui.row(gravity = Gravity.TOP)
+                line.forEach { r.addView(swatch(it), ui.lp(0, ui.WRAP, 1f)) }
+                repeat(columns - line.size) { r.addView(View(m), ui.lp(0, 1, 1f)) }
+                rows += r
+            }
+        }
+        return page("Tema", *rows.toTypedArray())
+    }
+
+    private fun swatch(th: VarcoTheme): View {
+        val on = th.id == ui.theme.id
+        val ring = FrameLayout(m).apply {
+            if (on) background = GradientDrawable().apply { shape = GradientDrawable.OVAL; setStroke(dp(2), ui.c.text) }
+            addView(View(m).apply { background = ui.dotDrawable(th.accent).apply { setStroke(dp(1), 0x66808080) } }, FrameLayout.LayoutParams(dp(40), dp(40), Gravity.CENTER))
+            layoutParams = ui.lp(dp(50), dp(50)).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        }
+        return ui.column(ring, ui.line(th.label, 12f, if (on) ui.c.text else ui.c.muted, bold = on).apply {
+            gravity = Gravity.CENTER; setPadding(dp(2), dp(5), dp(2), 0); layoutParams = ui.lp(ui.MATCH, ui.WRAP)
+        }).apply {
+            setPadding(0, dp(7), 0, dp(9))
+            background = ui.pressable(0, 14f)
+            isSelected = on
+            contentDescription = "Tema ${th.label}"
+            setOnClickListener { if (!on) m.setLook(theme = th) }
+        }
+    }
+
+    // ------------------------------------------------------------------ preferiti e password
+
+    private fun bookmarks(): View {
+        val items = state.liveBookmarks
+        if (items.isEmpty()) return page("Preferiti", ui.note("Ancora nessun preferito. Dal menu di una pagina tocca la stella." +
+            if (state.link != null) " Quelli del PC arrivano da soli quando sei sulla Wi-Fi di casa." else " Quelli del PC arrivano dopo il collegamento."))
+        return page("Preferiti", *items.map { b ->
+            ui.item(m.sheets.siteLead(b.url, b.label()), b.label(), UrlRules.displayHost(b.url),
+                end = ui.iconButton(R.drawable.ic_more, "Opzioni per ${b.label()}", ui.c.muted) { m.sheets.bookmarkOptions(b) }) { m.navigate(b.url) }
+                .apply { setOnLongClickListener { m.sheets.bookmarkOptions(b); true } }
+        }.toTypedArray())
+    }
+
+    private fun passwords(): View {
+        val items = m.vault.live.sortedWith(compareBy({ SyncRules.hostOf(it.origin) }, { it.username }))
+        val rows = mutableListOf<View>(ui.note(if (items.isEmpty()) "Nessuna password salvata. Dopo un accesso VARCO chiede se salvarla, solo su questo telefono."
+            else "Sono salvate solo su questo telefono, cifrate. Il PC usa Bitwarden e non le riceve."))
+        for (e in items) rows += ui.item(m.sheets.siteLead(e.origin, SyncRules.hostOf(e.origin)), SyncRules.hostOf(e.origin), e.user()) { m.sheets.password(e) }
+        if (m.vault.never.isNotEmpty()) {
+            rows += ui.divider()
+            rows += ui.item(R.drawable.ic_close, "Siti per cui non chiedo", value = "${m.vault.never.size}") { m.sheets.neverSites() }
+        }
+        return page("Password", *rows.toTypedArray())
+    }
+
+    private companion object { const val CARD = 200 }
+}

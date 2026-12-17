@@ -66,4 +66,74 @@ class ModelTest {
         assertEquals(listOf("t2", "t3", "t4"), sleep)
         assertTrue(BrowserState.toSleep(tabs.take(2), "t1", max = 3).isEmpty())
     }
+
+    // Beta 0.51: chiudere e tornare indietro
+
+    @Test fun annullaRimetteLaSchedaDovEra() {
+        val s = state()
+        val a = s.current()!!
+        val b = s.addTab("https://b.it", now = 2)
+        val c = s.addTab("https://c.it", now = 3)
+        s.select(b, now = 4)
+        s.closeTab(b.id, now = 5)
+        s.restoreTabs(listOf(1 to b), null, b.id)
+        assertEquals(listOf(a, b, c), s.tabsOf())
+        assertEquals(b, s.current())
+    }
+
+    @Test fun annullaSullUltimaTogliaLaHomeNata() {
+        val s = state()
+        val only = s.current()!!.apply { url = "https://a.it" }
+        val home = s.closeTab(only.id, now = 2)!!
+        s.restoreTabs(listOf(0 to only), home, only.id)
+        assertEquals(listOf(only), s.tabsOf())
+        assertEquals(only, s.current())
+    }
+
+    @Test fun chiudiTutteEAnnulla() {
+        val s = state()
+        val other = s.addWorkspace("Altro")
+        val a = s.current()!!
+        val b = s.addTab("https://b.it", now = 2)
+        val before = s.tabs.toList()
+        val closed = s.closeAll()
+        assertEquals(listOf(a, b), closed.map { it.second })
+        assertEquals(1, s.tabsOf().size)
+        assertEquals(1, s.tabsOf(other.id).size)
+        s.restoreTabs(closed, s.tabsOf().single(), b.id)
+        assertEquals(before, s.tabs)
+        assertEquals(b, s.current())
+    }
+
+    @Test fun chiudiLeAltre() {
+        val s = state()
+        val a = s.current()!!
+        s.addTab("https://b.it", now = 2)
+        assertEquals(1, s.closeAll(keep = a.id).size)
+        assertEquals(listOf(a), s.tabsOf())
+        assertEquals(a, s.current())
+    }
+
+    @Test fun annullaConWorkspaceEliminatoNelFrattempo() {
+        val s = state()
+        val ws = s.addWorkspace("Altro")
+        val t = s.addTab("https://b.it", ws.id, now = 2)
+        val at = s.tabs.indexOf(t)
+        s.closeTab(t.id, now = 3)
+        s.deleteWorkspace(ws.id)
+        s.restoreTabs(listOf(at to t), null, t.id)
+        assertEquals(s.activeWorkspace, t.workspace)
+        assertTrue(t in s.tabs)
+    }
+
+    @Test fun rinominaPreferito() {
+        val s = state()
+        s.addBookmark("https://a.it", "A", now = 1)
+        s.addBookmark("https://b.it", "B", now = 2)
+        val rev = s.bmRev
+        s.renameBookmark("https://a.it", " Nuovo ", now = 3)
+        s.renameBookmark("https://b.it", "  ", now = 4)
+        assertEquals(listOf("B", "Nuovo"), s.liveBookmarks.map { it.title })
+        assertEquals(rev + 1, s.bmRev)
+    }
 }

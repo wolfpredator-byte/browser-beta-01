@@ -19,6 +19,18 @@ class Settings(
     var theme: String = "varco",
     var searchEngine: String = "google",
     var desktopSite: Boolean = false,
+    /** Beta 0.51: scuro | chiaro | oled, come sul PC. */
+    var mode: String = "scuro",
+    /** Beta 0.51: la barra in basso. una = indirizzo, schede, menu; pannello = un pulsante solo che apre tutto, come F1 sul PC. */
+    var bar: String = "una",
+    /** Beta 0.51: la barra si ritira mentre leggi. */
+    var shrinkBar: Boolean = true,
+    /** Beta 0.51: ultimo controllo degli aggiornamenti, e la versione nuova trovata (vuota = nessuna). */
+    var updateChecked: Long = 0,
+    var updateVersion: String = "",
+    var updateUrl: String = "",
+    /** La versione per cui l'avviso è già comparso: lo mostra una volta sola. */
+    var updateTold: String = "",
 )
 
 /**
@@ -71,6 +83,14 @@ class BrowserState {
         if (!isBookmarked(url)) return
         bookmarks.removeAll { it.url == url }
         bookmarks += Bookmark(url, "", now, del = true)
+        bmRev++
+    }
+
+    /** Beta 0.51: cambia nome restando al suo posto; il PC lo riceve come una modifica nuova. */
+    fun renameBookmark(url: String, title: String, now: Long = System.currentTimeMillis()) {
+        val i = bookmarks.indexOfFirst { it.url == url && !it.del }
+        if (i < 0 || title.isBlank()) return
+        bookmarks[i] = bookmarks[i].copy(title = title.trim().take(300), at = now)
         bmRev++
     }
 
@@ -144,6 +164,27 @@ class BrowserState {
             next.lastUsed = now
         }
         return tabs.first { it.id == activeTab[tab.workspace] }
+    }
+
+    /** Beta 0.51: rimette una scheda chiusa dov'era (Annulla). La Home nata per non lasciare vuoto il workspace se ne va. */
+    fun restoreTabs(closed: List<Pair<Int, Tab>>, placeholder: Tab?, active: String?) {
+        for ((index, tab) in closed.sortedBy { it.first }) {
+            if (tabs.any { it.id == tab.id }) continue
+            if (workspace(tab.workspace) == null) tab.workspace = activeWorkspace
+            tabs.add(index.coerceIn(0, tabs.size), tab)
+        }
+        if (placeholder != null && placeholder.url == UrlRules.HOME && closed.isNotEmpty()) tabs.removeAll { it.id == placeholder.id }
+        tabs.firstOrNull { it.id == active }?.let { activeTab[it.workspace] = it.id }
+        ensureValid()
+    }
+
+    /** Beta 0.51: chiude tutte le schede di un workspace, tranne keep. */
+    fun closeAll(ws: String = activeWorkspace, keep: String? = null): List<Pair<Int, Tab>> {
+        val closed = tabs.withIndex().filter { it.value.workspace == ws && it.value.id != keep }.map { it.index to it.value }
+        tabs.removeAll { t -> closed.any { it.second.id == t.id } }
+        if (keep != null) activeTab[ws] = keep
+        ensureValid()
+        return closed
     }
 
     fun addWorkspace(name: String): Workspace {

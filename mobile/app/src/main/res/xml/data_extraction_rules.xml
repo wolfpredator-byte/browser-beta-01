@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Beta 0.51 (Android 12 e successivi): come backup_rules.xml, anche per il passaggio da un telefono all'altro. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="link.json"/>
+        <exclude domain="file" path="link.json.tmp"/>
+        <exclude domain="file" path="passwords.bin"/>
+        <exclude domain="file" path="passwords.bin.tmp"/>
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="link.json"/>
+        <exclude domain="file" path="link.json.tmp"/>
+        <exclude domain="file" path="passwords.bin"/>
+        <exclude domain="file" path="passwords.bin.tmp"/>
+    </device-transfer>
+</data-extraction-rules>
