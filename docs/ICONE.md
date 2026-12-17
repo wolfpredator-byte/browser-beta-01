@@ -16,7 +16,7 @@ Questo è l'elenco di **tutte** le icone del browser, così puoi disegnarle tu (
 
 | File | Dove si vede | Dimensioni | Note |
 |---|---|---|---|
-| `logo.svg` | Barra del titolo, in alto a sinistra nella toolbar, Home | 24–32 px | Versione monocromatica, su sfondo scuro |
+| `logo.svg` | In alto a sinistra nella barra, Home | 24–32 px | Versione monocromatica, su sfondo scuro |
 | `app-icon.png` | Icona del programma: barra delle applicazioni, menu Start, installer | 256×256 (meglio anche 512) | A colori se vuoi; deve leggersi anche a 16 px. Oggi è `assets/app-icon.png` |
 | `tray-icon.png` + `tray-icon@2x.png` | Area di notifica di Windows | 16×16 e 32×32 | Deve leggersi su barra **chiara e scura**: oggi bianco con bordo scuro. Oggi è generata da `scripts/make-icons.cjs` |
 

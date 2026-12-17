@@ -17,22 +17,23 @@
 #dashboard[hidden]{display:none!important}
 
 /* BETA 0.3.1 — STRUTTURA DELLA FINESTRA
- * TITLE = 30px di area trascinabile, TOOLBAR = 64px, quindi HEADER = 94px.
- * Cambiando questi valori, aggiorna HEADER in main.cjs per non coprire i siti.
+ * Beta 0.47.7: una barra sola di 56px (prima titolo 30 + toolbar 64 = 94).
+ * Cambiando questo valore, aggiorna HEADER in lib/frame-layout-rules.cjs per non coprire i siti.
  */
-.window-titlebar{height:30px;display:flex;align-items:center;gap:9px;padding:0 155px 0 14px;
- background:#0b0b0b;color:rgba(var(--v-ink-rgb),0.87);font-size:10px;font-weight:600;letter-spacing:1px;
- user-select:none;app-region:drag;white-space:nowrap}
-.window-titlebar span{color:rgba(var(--v-ink-rgb),0.51);font-size:9px}
-.toolbar{height:64px}
-#dashboard{top:94px;left:var(--side-width);right:0;width:auto;bottom:43px}
-#globalSidebar{position:absolute;top:94px;bottom:43px;left:0;z-index:4;
+/* A destra resta libero lo spazio dei pulsanti di Windows (titlebar-area-width lo dà Chromium). */
+.toolbar{height:56px;user-select:none;app-region:drag;
+ padding:0 calc(100vw - env(titlebar-area-width,calc(100vw - 140px)) + 32px) 0 14px}
+.toolbar>:not(.toolbar-brand){app-region:no-drag}
+#palette,#suggest{app-region:no-drag}
+.toolbar-brand{display:flex;align-items:center;gap:8px;flex:none;margin-right:8px;white-space:nowrap}
+#dashboard{top:56px;left:var(--side-width);right:0;width:auto;bottom:43px}
+#globalSidebar{position:absolute;top:56px;bottom:43px;left:0;z-index:4;
  width:var(--side-width);overflow-y:auto;overflow-x:hidden;background:#0b0b0b;border-right:1px solid rgba(var(--v-ink-rgb),0.102)}
 body{--side-width:62px}
 body[data-sidebar-mode="expanded"]{--side-width:198px}
 body[data-sidebar-mode="hidden"]{--side-width:0px}
 body[data-sidebar-mode="hidden"] #globalSidebar{display:none!important}
-.download-drawer{top:94px}
+.download-drawer{top:56px}
 #toggleSidebarVisibility{font-size:18px;padding:7px 10px;flex-shrink:0}
 #globalSidebar .sidebar-top{padding:0 3px 11px}
 #globalSidebar .sidebar-top #toggleSidebar{margin-left:auto;flex-shrink:0;padding:7px}
@@ -85,7 +86,7 @@ body{--panel-width:0px}
 body[data-panel-open="true"]{--panel-width:300px}
 #dashboard{left:calc(var(--side-width) + var(--panel-width))}
 #sidePanel[hidden]{display:none!important}
-#sidePanel{position:absolute;top:94px;bottom:43px;left:var(--side-width);width:300px;
+#sidePanel{position:absolute;top:56px;bottom:43px;left:var(--side-width);width:300px;
  z-index:5;border-right:1px solid rgba(var(--v-ink-rgb),0.145);background:#111;overflow:auto;padding:14px}
 #sidePanelItems{display:flex;flex-direction:column;gap:3px;padding-top:12px}
 #sidePanelItems .panel-item{display:block;width:100%;text-align:left;font-size:12px;
@@ -246,7 +247,7 @@ pre.json-preview{max-height:300px;margin:8px 0}
 .palette-kind.kind-tab{color:#8fc7ff}.palette-kind.kind-command{color:#c9a6ff}.palette-kind.kind-project{color:#8fe39a}.palette-kind.kind-web{color:#f2c94c}
 
 /* BETA 0.11.1 — pagina di errore nello spazio della pagina (stessi margini di window-rules.cjs). */
-#loadError{position:fixed;top:94px;bottom:43px;left:var(--side-width);right:0;z-index:3;background:#0a0a0a;color:rgba(var(--v-ink-rgb),0.93);border:0;border-radius:0;padding:24px;
+#loadError{position:fixed;top:56px;bottom:43px;left:var(--side-width);right:0;z-index:3;background:#0a0a0a;color:rgba(var(--v-ink-rgb),0.93);border:0;border-radius:0;padding:24px;
   pointer-events:auto;display:flex;align-items:center;justify-content:center;font-size:14px}
 body[data-panel-open="true"] #loadError{left:calc(var(--side-width) + 300px)}
 body[data-downloads-open="true"] #loadError{right:340px}
@@ -301,7 +302,7 @@ body[data-downloads-open="true"] #loadError{right:340px}
 .i-search{--i:url(assets/icons/search.svg)}.i-settings{--i:url(assets/icons/settings.svg)}.i-settings-tab{--i:url(assets/icons/settings-tab.svg)}.i-shield{--i:url(assets/icons/shield.svg)}
 .i-shield-warning{--i:url(assets/icons/shield-warning.svg)}.i-sidebar-toggle{--i:url(assets/icons/sidebar-toggle.svg)}.i-stack-closed{--i:url(assets/icons/stack-closed.svg)}.i-stack-open{--i:url(assets/icons/stack-open.svg)}
 .i-tab-more{--i:url(assets/icons/tab-more.svg)}.i-tab-new{--i:url(assets/icons/tab-new.svg)}.i-tab-reopen{--i:url(assets/icons/tab-reopen.svg)}.i-tabs{--i:url(assets/icons/tabs.svg)}
-.i-warning{--i:url(assets/icons/warning.svg)}.i-workspace-add{--i:url(assets/icons/workspace-add.svg)}.i-workspace-switch{--i:url(assets/icons/workspace-switch.svg)}.i-ws-default{--i:url(assets/icons/ws-default.svg)}
+.i-warning{--i:url(assets/icons/warning.svg)}.i-workspace-add{--i:url(assets/icons/workspace-add.svg)}.i-panel-add{--i:url(assets/icons/panel-add.svg)}.i-swap{--i:url(assets/icons/swap.svg)}.i-zen{--i:url(assets/icons/zen.svg)}.i-workspace-switch{--i:url(assets/icons/workspace-switch.svg)}.i-ws-default{--i:url(assets/icons/ws-default.svg)}
 .i-ws-gaming{--i:url(assets/icons/ws-gaming.svg)}.i-ws-personal{--i:url(assets/icons/ws-personal.svg)}.i-ws-project{--i:url(assets/icons/ws-project.svg)}
 
 
@@ -319,13 +320,14 @@ button.tool{display:inline-flex;align-items:center;justify-content:center;paddin
 .glass{background:var(--v-glass);border:1px solid var(--v-line);backdrop-filter:blur(18px)}
 .muted,.panel-hint,.game-meta{color:var(--v-muted)}
 
-/* Barra del titolo: logo + VARCO spaziato, come nel mock-up. */
-.window-titlebar{background:var(--v-bg);color:var(--v-text);gap:8px}
-.window-titlebar .titlebar-logo{width:15px;height:15px;color:var(--v-accent-2)}
+/* Marchio nella barra: logo + VARCO spaziato, come nel mock-up. Nelle finestre strette resta il logo. */
+.toolbar-brand .titlebar-logo{width:17px;height:17px;color:var(--v-accent-2)}
 /* Beta 0.22: con un preset il logo della barra del titolo è la sua immagine, non la sagoma colorata. */
-.window-titlebar .titlebar-logo.themed{width:17px;height:17px;-webkit-mask:none;mask:none;background:var(--v-logo-small) center/contain no-repeat}
-.window-titlebar .wordmark-small{font-size:11px;letter-spacing:.42em;color:var(--v-text);font-weight:500}
-.window-titlebar .titlebar-beta{font-size:9px;color:var(--v-muted);letter-spacing:.08em}
+.toolbar-brand .titlebar-logo.themed{width:19px;height:19px;-webkit-mask:none;mask:none;background:var(--v-logo-small) center/contain no-repeat}
+.toolbar-brand .wordmark-small{font-size:11px;letter-spacing:.42em;color:var(--v-text);font-weight:500}
+.toolbar-brand .titlebar-beta{font-size:11px;color:var(--v-muted);letter-spacing:.02em}
+@media(max-width:1100px){.toolbar-brand .titlebar-beta{display:none}}
+@media(max-width:920px){.toolbar-brand .wordmark-small{display:none}}
 
 /* Toolbar */
 .toolbar{background:var(--v-bg);border-bottom:1px solid var(--v-line);gap:4px}
@@ -404,7 +406,8 @@ button.tool{display:inline-flex;align-items:center;justify-content:center;paddin
   -webkit-mask:radial-gradient(circle,#000 52%,transparent 71%);mask:radial-gradient(circle,#000 52%,transparent 71%)}
 .hero-logo[hidden],.orb-stage[hidden]{display:none}
 .home-center h1.wordmark{font-size:clamp(30px,4vw,46px);font-weight:300;letter-spacing:.55em;margin:4px 0 2px;padding-left:.55em;color:rgba(var(--v-ink-rgb),0.96)}
-.motto{font-size:10px;letter-spacing:.5em;color:rgba(var(--v-ink-rgb),0.76);margin:0 0 26px;padding-left:.5em}
+.motto{font-size:11px;letter-spacing:.42em;color:rgba(var(--v-ink-rgb),0.94);margin:0 0 26px;padding-left:.42em;text-shadow:0 1px 8px rgba(var(--v-bg-rgb),.85),0 1px 2px rgba(var(--v-bg-rgb),.7)}
+.sr-only{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .home-search{height:52px;border-radius:26px;background:rgba(20,19,38,.62);border:1px solid var(--v-line-strong);box-shadow:0 10px 40px rgba(0,0,0,.45);padding:0 8px 0 18px}
 .home-search>.i{width:19px;height:19px;color:rgba(var(--v-ink-rgb),0.79)}
 .home-search input{color:var(--v-text);font-size:14px}
@@ -455,14 +458,14 @@ button.tool{display:inline-flex;align-items:center;justify-content:center;paddin
 body{background:var(--v-bg)}
 body::before{content:'';position:fixed;inset:-80px;z-index:-1;pointer-events:none;
   background:var(--v-wallpaper) center/cover no-repeat,var(--v-bg);filter:blur(var(--v-wall-blur)) brightness(var(--v-wall-brightness)) saturate(1.2)}
-.window-titlebar,.toolbar{background:rgba(var(--v-bg-rgb),calc(var(--v-bar-alpha) - .04))}
+.toolbar{background:rgba(var(--v-bg-rgb),calc(var(--v-bar-alpha) - .04))}
 .toolbar{border-bottom-color:transparent}
 #globalSidebar{background:rgba(var(--v-bg-rgb),var(--v-bar-alpha));border-right-color:transparent}
 .tabbar{background:rgba(var(--v-bg-rgb),var(--v-bar-alpha));border-top-color:transparent}
 #sidePanel,.download-drawer{background:rgba(var(--v-bg-rgb),.84);border-color:transparent}
 
 /* Home, Impostazioni e pagina di errore occupano lo stesso riquadro della pagina web. */
-#dashboard,#loadError{top:calc(94px + var(--gap));bottom:calc(43px + var(--gap));
+#dashboard,#loadError{top:calc(56px + var(--gap));bottom:calc(43px + var(--gap));
   left:calc(var(--side-width) + var(--panel-width) + var(--gap));right:var(--gap);
   border-radius:var(--page-radius);overflow:hidden;box-shadow:0 0 0 1px rgba(var(--v-accent-2-rgb),calc(.10*var(--v-glow,1))),0 12px 40px rgba(0,0,0,.35)}
 body[data-panel-open="true"] #loadError{left:calc(var(--side-width) + 300px + var(--gap))}
@@ -585,7 +588,7 @@ body[style*="--ws-active"] #splitFocus{box-shadow:0 0 0 2px var(--ws-active),0 0
 #clockDate{font-size:10px;color:var(--v-muted);text-transform:capitalize}
 #zenButton .i{width:16px;height:16px}
 /* Zen: la cornice sparisce; la pagina (WebContentsView) copre già tutta la finestra. */
-body[data-zen="true"] .window-titlebar,body[data-zen="true"] .toolbar,body[data-zen="true"] #globalSidebar,
+body[data-zen="true"] .toolbar,body[data-zen="true"] #globalSidebar,
 body[data-zen="true"] .tabbar,body[data-zen="true"] #sidePanel,body[data-zen="true"] .download-drawer,body[data-zen="true"] #splitControls{display:none!important}
 body[data-zen="true"] #dashboard,body[data-zen="true"] #loadError{top:0;left:0;right:0;bottom:0;border-radius:0;box-shadow:none}
 /* Beta 0.23: elenco dei giochi e programmi installati. */
@@ -634,7 +637,7 @@ body[data-density=ariosa] #sidePanelItems{line-height:1.7}
 /* Link rapidi della Home */
 .home-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
 .home-link{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px 8px;border-radius:12px;
-  background:rgba(var(--v-ink-rgb),.035);border:1px solid var(--v-line);min-width:0}
+  background:none;border:1px solid transparent;min-width:0} /* Beta 0.47.7: niente riquadro dentro il riquadro */
 .home-link:hover{background:rgba(var(--v-accent-rgb),.14)}
 .home-link img,.home-link .link-letter{width:26px;height:26px;border-radius:7px}
 .home-link .link-letter{display:grid;place-items:center;background:rgba(var(--v-accent-rgb),.3);font-weight:650}
@@ -849,7 +852,9 @@ body[data-motion="reduced"] :is(#settingsPage,#settingsSheet){--s-dur:130ms}
 /* Barra laterale in gruppi: etichetta con la barra espansa, una linea sottile con le sole icone. */
 .side-group{height:1px;margin:8px 14px;background:var(--v-line);font-size:0;overflow:hidden}
 /* Beta 0.37: con le sole icone, gruppi e separatori sono la stessa linea corta e centrata (prima si schiacciavano a 3 px). */
-body:not([data-sidebar-mode="expanded"]) :is(#globalSidebar .side-group,#globalSidebar .side-sep){align-self:center;width:24px;flex:none;margin:7px auto}
+body:not([data-sidebar-mode="expanded"]) :is(#globalSidebar .side-group,#globalSidebar .side-sep){align-self:center;width:24px;flex:none;margin:7px auto;background:rgba(var(--v-ink-rgb),.2)}
+/* Beta 0.47.7: il primo gruppo viene subito dopo il separatore degli spazi: una linea sola, non due. */
+body:not([data-sidebar-mode="expanded"]) #sidebarTools>.side-group:first-of-type{display:none}
 body[data-sidebar-mode="expanded"] .side-group{height:auto;margin:12px 10px 4px;background:none;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;opacity:.45}
 /* Schede più pulite: "⋯" solo al passaggio del mouse (sopra la fine del titolo, senza spostare nulla), × attenuata. */
 .tab{position:relative}
@@ -900,7 +905,7 @@ body[data-sidebar-mode="expanded"] .side-group{height:auto;margin:12px 10px 4px;
 /* ══ Beta 0.28 — Disposizione libera ═════════════════════════════════════
    renderer.js (applyFrame) aggancia barra laterale e schede al loro bordo e imposta
    --frame-top/bottom/left/right: tutte le aree si spostano di conseguenza. */
-body{--frame-top:94px;--frame-bottom:43px;--frame-left:var(--side-width);--frame-right:0px}
+body{--frame-top:56px;--frame-bottom:43px;--frame-left:var(--side-width);--frame-right:0px}
 #dashboard,#loadError{top:calc(var(--frame-top) + var(--gap));bottom:calc(var(--frame-bottom) + var(--gap));
   left:calc(var(--frame-left) + var(--panel-width) + var(--gap));right:calc(var(--frame-right) + var(--gap))}
 body[data-panel-open="true"] #loadError{left:calc(var(--frame-left) + 300px + var(--gap))}
@@ -1128,13 +1133,16 @@ body[data-mode="chiaro"] .card-row.current .card-link,body[data-mode="chiaro"] .
 body[data-mode="chiaro"] .tab-spinner{border-top-color:var(--v-accent)}
 body[data-mode="chiaro"] .split-head{background:rgba(255,255,255,.75)}
 body[data-mode="chiaro"] #globalSidebar{background:rgba(var(--v-bg-rgb),var(--v-bar-alpha))}
+/* Beta 0.47.7: il testo scuro del motto ha un fondo chiaro suo, qualunque sia lo sfondo. */
+body[data-mode="chiaro"] .motto{width:fit-content;margin-inline:auto;padding:3px 8px 3px calc(8px + .42em);border-radius:999px;background:rgba(var(--v-bg-rgb),.72);text-shadow:none}
 
 /* Beta 0.36: finestra in incognito. Riconoscibile (fascia e scritta), senza workspace. */
 .titlebar-incognito{display:none}
 body[data-incognito="true"] .titlebar-incognito{display:inline-flex;align-items:center;gap:6px;margin-left:10px;padding:2px 9px;border-radius:999px;
   font-size:11px;font-weight:600;color:#fff;background:linear-gradient(90deg,#5b3df5,#a23be0)}
 body[data-incognito="true"] .titlebar-incognito .i{width:14px;height:14px}
-body[data-incognito="true"] .window-titlebar,body[data-incognito="true"] .toolbar{background:linear-gradient(90deg,rgba(60,30,110,.92),rgba(30,18,60,.92))}
+body[data-incognito="true"] .toolbar{background:linear-gradient(90deg,rgba(60,30,110,.92),rgba(30,18,60,.92))}
+body[data-incognito="true"][data-mode="chiaro"] .toolbar{background:linear-gradient(90deg,rgba(221,208,250,.96),rgba(238,230,255,.96))}
 body[data-incognito="true"] #workspaces,body[data-incognito="true"] #addWorkspace{display:none}
 
 /* Beta 0.36: import da altri browser */

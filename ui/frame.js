@@ -162,7 +162,10 @@ function render(){
  // così non ti riporta indietro mentre scorri la barra).
  const tabTotal=(state.tabs||[]).filter(t=>!t.isHome).length;
  $('tabCountNumber').textContent=String(tabTotal);
- $('tabCount').title=`${tabTotal} ${tabTotal===1?'scheda':'schede'} · cerca tra le schede (Ctrl+Shift+A)`;
+ // Beta 0.47.7: la Home non è nel conto, e ora c'è scritto.
+ const tabText=`${tabTotal} ${tabTotal===1?'scheda aperta':'schede aperte'}, Home esclusa`;
+ $('tabCount').title=tabText+' · cerca tra le schede (Ctrl+Shift+A)';
+ $('tabCount').setAttribute('aria-label',tabText+'. Cerca tra le schede');
  const activeTabId=(state.tabs||[]).find(t=>t.active)?.id;
  if(activeTabId!==scrolledToTab){
    scrolledToTab=activeTabId;

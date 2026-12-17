@@ -4,6 +4,44 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.47.7 — La cornice: una barra sola, icone distinte, tema chiaro leggibile
+
+Installer PC: `dist\VARCO Setup 0.47.7.exe`. Quarta parte delle correzioni della critica di design: la cornice.
+
+### Cosa cambia
+- **Una barra sola in alto (F21).** Marchio, navigazione, indirizzo e pulsanti di Windows stanno nella stessa riga: da 94 a 56 px, quindi **38 px in più per la pagina**. La finestra si trascina dal marchio e dagli spazi vuoti della barra. Nelle finestre strette spariscono prima la versione, poi la scritta VARCO; il logo resta.
+- **Icone distinte (F15).**
+  - Il workspace Personale ha una persona (prima una seconda casetta, uguale alla Home).
+  - «Aggiungi pannello web» ha un pannello con il +, diverso da «Nuovo workspace».
+  - «Scambia i lati» e «Modalità zen» hanno un disegno loro (prima erano uguali al pulsante della barra laterale).
+  - Le linee tra i gruppi della barra laterale si vedono meglio, e non ce ne sono più due di fila.
+  - Il pulsante JARVIS in alto apre il pannello JARVIS. Prima riportava alla Home.
+- **Contatore e riapri scheda (F22).** Passando sul numero leggi «3 schede aperte, Home esclusa». «Riapri scheda» è una freccia che torna indietro, non più un cerchio che sembrava «Ricarica».
+- **Home (F24, F25, F26).** Il motto è più grande e contrastato. I link rapidi non hanno più un riquadro dentro il riquadro. I titoli sono in ordine per i lettori di schermo.
+- **Command center.**
+  - **Legenda dei prefissi (F3):** `@ # / > g ? +` sono in una riga sotto la casella, finché non scrivi. Prima erano nel testo della casella, tagliato a metà.
+  - **«Apri subito» (F6):** tessere compatte con icona e titolo; diventano grandi solo se c'è una miniatura vera. Prima la foto di una scheda nascosta poteva non arrivare mai e restava un riquadro vuoto.
+  - **Clic fuori per sbaglio (F16):** riaprendo entro 15 secondi ritrovi il testo, già selezionato. Con Esc invece riparti da zero.
+- **Il mouse fermo non sceglie più (F17).** Nel launcher e nelle anteprime del command center il puntatore conta solo dopo che lo sposti di qualche pixel.
+- **Tema chiaro.** I pulsanti di Windows erano bianchi su bianco: ora sono scuri, anche se il tema chiaro è solo di un workspace. Sono leggibili anche il motto, «Apri subito» e la barra in incognito.
+
+### Test da fare
+- [ ] **T421**: trascina la finestra dal marchio VARCO e dallo spazio a sinistra dei pulsanti di Windows. Doppio clic: si ingrandisce. Indirizzo e pulsanti si cliccano normalmente.
+- [ ] **T422**: ingrandisci a tutto schermo e prova i pulsanti riduci, ingrandisci e chiudi: sono alti quanto la barra e non coprono niente.
+- [ ] **T423**: nella barra laterale Home e Personale sono diversi; il cerchio in alto a destra apre JARVIS.
+- [ ] **T424**: F1, scrivi qualcosa, clicca fuori, riapri con F1. Il testo è ancora lì. Con Esc no.
+- [ ] **T425**: tieni il mouse fermo al centro e apri il launcher: la scelta non cambia finché non muovi il mouse.
+- [ ] **T426**: tema chiaro: pulsanti di Windows, motto e command center si leggono.
+
+**Stato:**
+- Provato in VARCO con un profilo di prova:
+  - barra unica in sette disposizioni, finestra stretta (780 px), zen, compatta e incognito;
+  - pulsanti di Windows nei temi scuro e chiaro;
+  - JARVIS, legenda, tessere, testo ritrovato, mouse fermo nel launcher e nel command center.
+- **Non provati:** trascinare la finestra a mano (T421), la finestra ingrandita (T422), i link rapidi con dei siti dentro, schermi con ridimensionamento diverso dal tuo e l'installer.
+
+---
+
 ## Beta 0.47.6 — Command center per tastiera e lettori di schermo
 
 Installer PC: `dist\VARCO Setup 0.47.6.exe`. Terza parte delle correzioni della critica di design: accessibilità e tastiera.

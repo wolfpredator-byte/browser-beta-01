@@ -21,7 +21,7 @@ const I={
   search:P('<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>'),
   plus:P('<path d="M12 5v14M5 12h14"/>'),
   bolt:P('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'),
-  tabs:P('<rect x="3" y="6" width="18" height="14" rx="2"/><path d="M3 10h18M8 6V3h8v3"/>'),
+  tabs:P('<rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>'),
   pin:P('<path d="M9 4h6l-1 6 4 3H6l4-3z"/><path d="M12 13v8"/>'),
   globe:P('<circle cx="12" cy="12" r="9"/><path d="M3 12h18"/>'),
   spark:P('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M6 18l2.5-2.5M15.5 8.5L18 6"/>'),
@@ -293,6 +293,14 @@ function draw(){
   if(s.first){s.first=false;setTimeout(()=>root.querySelector('.lx')?.classList.remove('enter'),700);}
   bind();
 }
+/* Beta 0.47.7: all'apertura il puntatore è spesso fermo sopra l'anello (nei giochi è al centro) e cambiava la scelta da solo.
+   Il mouse conta solo dopo che si è spostato di più di 4 px. */
+const mouse={x:null,y:null,live:false};
+function moved(e){
+  if(mouse.live)return true;
+  if(mouse.x===null){mouse.x=e.screenX;mouse.y=e.screenY;return false;}
+  return mouse.live=Math.hypot(e.screenX-mouse.x,e.screenY-mouse.y)>4;
+}
 function bind(){
   const $=q=>root.querySelectorAll(q),el=inputEl;
   $('[data-mode]').forEach(b=>b.onclick=()=>{setMode(b.dataset.mode);el.focus();});
@@ -306,11 +314,11 @@ function bind(){
   $('[data-m]').forEach(b=>b.onclick=e=>{e.stopPropagation();const [j,cmd]=b.dataset.m.split(':');mediaCmd(media()[+j],cmd);});
   $('[data-mfocus]').forEach(b=>b.onclick=()=>{const m=media()[+b.dataset.mfocus];if(m?.src==='varco')mediaCmd(m,'focus');});
   root.querySelector('.stage')?.addEventListener('wheel',e=>{if(s.mode!=='fast'||!has()||pages()<2)return;e.preventDefault();if(Math.abs(e.deltaY)<8)return;const now=Date.now();if(now-(bind.wheelAt||0)<260)return;bind.wheelAt=now;goPage(s.page+(e.deltaY>0?1:-1));},{passive:false});
-  $('[data-i]').forEach(nd=>{nd.onclick=()=>{s.sel=+nd.dataset.i;s.act=0;run(current(),0);};nd.onmousemove=()=>{if(s.sel!==+nd.dataset.i){s.sel=+nd.dataset.i;s.act=0;draw();}};});
+  $('[data-i]').forEach(nd=>{nd.onclick=()=>{s.sel=+nd.dataset.i;s.act=0;run(current(),0);};nd.onmousemove=e=>{if(moved(e)&&s.sel!==+nd.dataset.i){s.sel=+nd.dataset.i;s.act=0;draw();}};});
   $('[data-a]').forEach(nd=>nd.onclick=e=>{e.stopPropagation();s.act=+nd.dataset.a;run(current());});
   $('[data-seg]').forEach(g=>{const i=+g.dataset.seg;
     g.onclick=()=>{if(s.mode==='cc'){s.sec=i;s.sel=0;s.act=0;draw();return;}if(!has()){createProfile();return;}if(s.edit){s.edit.slot=s.page*8+i;draw();return;}const x=pageSlots()[i];if(!x){startEdit(s.page*8+i);return;}s.sel=i;run(x,0);};
-    g.onmousemove=()=>{if(s.mode==='fast'&&!s.edit&&has()&&!s.q&&s.sel!==i){s.sel=i;s.act=0;draw();}};});
+    g.onmousemove=e=>{if(moved(e)&&s.mode==='fast'&&!s.edit&&has()&&!s.q&&s.sel!==i){s.sel=i;s.act=0;draw();}};});
   $('[data-cf]').forEach(b=>b.onclick=()=>{const x=s.confirm;s.confirm=null;if(b.dataset.cf==='1')invoke('run',{id:x.id,action:0});else draw();});
   root.querySelector('.veil')?.addEventListener('click',close);
 }
@@ -331,7 +339,7 @@ function start(){
   addEventListener('dragover',e=>e.preventDefault());
   addEventListener('drop',e=>{e.preventDefault();dc=0;s.drag=false;const paths=[...(e.dataTransfer.files||[])].map(f=>API.pathOf(f)).filter(Boolean);
     if(paths.length)invoke('drop',{paths});else draw();});
-  API.on('launcher:open',snap=>{D={...snap,media:[]};applyTheme();Object.assign(s,{open:true,mode:snap.mode||'fast',q:'',sel:0,act:0,sec:0,edit:null,confirm:null,phase:null,first:true,toast:null,drag:false,page:0,pageAnim:null,leaving:false});inputEl.value='';draw();});
+  API.on('launcher:open',snap=>{Object.assign(mouse,{x:null,y:null,live:false});D={...snap,media:[]};applyTheme();Object.assign(s,{open:true,mode:snap.mode||'fast',q:'',sel:0,act:0,sec:0,edit:null,confirm:null,phase:null,first:true,toast:null,drag:false,page:0,pageAnim:null,leaving:false});inputEl.value='';draw();});
   API.on('launcher:refresh',snap=>{D={...snap,mode:s.mode,game:D?.game,media:D?.media||[]};if(s.page>=pages())s.page=pages()-1;draw();});
   API.on('launcher:media',list=>{if(!D)return;const before=JSON.stringify(D.media||[]);D.media=Array.isArray(list)?list:[];if(before!==JSON.stringify(D.media)&&!s.leaving)draw();});
   /* Chiusura: l'animazione inversa a quella di entrata (settori, centro e ventaglio escono al contrario). */

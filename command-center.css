@@ -88,6 +88,15 @@
 .cc-tile:hover{border-color:rgba(var(--v-ink-rgb),.3)}
 .cc-tile .cc-shot{aspect-ratio:16/9}
 .cc-tile .cc-shot.empty{color:var(--v-accent)}
+/* Beta 0.47.7: nessuna miniatura disponibile. */
+.cc-tiles.flat .cc-tile{display:grid;grid-template-columns:24px minmax(0,1fr);column-gap:10px;row-gap:0;align-items:center}
+.cc-tiles.flat .cc-shot.empty{grid-row:1/3;width:24px;aspect-ratio:1;padding:0;background:none;box-shadow:none}
+.cc-tiles.flat .cc-shot.empty :is(img,.cc-svg){width:20px;height:20px}
+.cc-tiles.flat .cc-tile span{margin-top:0}
+.cc-prefix{flex:1 0 100%;padding:0 18px}
+/* Tema chiaro: questi testi stanno sul fondo scurito, non su un riquadro. */
+body[data-mode="chiaro"] :is(.cc-prefix,.cc-lab){color:rgba(255,255,255,.88)}
+body[data-mode="chiaro"] #cc .cc-prefix kbd{color:#fff;background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.3)}
 .cc-tile b{font-weight:500;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .cc-tile span{font-size:11px;color:var(--cc-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:-5px}
 .cc-tile.sel{border-color:rgba(var(--v-accent-rgb),.75);box-shadow:0 0 0 1px rgba(var(--v-accent-rgb),.5)}

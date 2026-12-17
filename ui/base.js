@@ -25,7 +25,7 @@ document.querySelectorAll('[data-orb]').forEach(btn=>btn.onclick=()=>setOrb(btn.
    if(current==='hidden')act('setSidebarMode',{mode:previousSidebarMode});
    else {previousSidebarMode=current;act('setSidebarMode',{mode:'hidden'});}
  };
-$('jarvisMini').onclick=()=>window.browserAPI.action('home');
+$('jarvisMini').onclick=()=>window.browserAPI.action('toggleSidePanel',{panel:'jarvis'}); // Beta 0.47.7: apre JARVIS (la Home ha già il suo pulsante)
 $('homeSearch').onsubmit=e=>{e.preventDefault();const q=$('homeQuery').value.trim();if(q){window.browserAPI.action('navigate',{url:q});$('homeQuery').value='';}};
 let state={tabs:[],workspaces:[],bookmarks:[],history:[],downloads:[]},panel='bookmarks';const act=(name,args={})=>window.browserAPI.action(name,args);
 function addButton(parent,label,fn,cls=''){const b=document.createElement('button');b.textContent=label;b.className=cls;b.onclick=fn;parent.appendChild(b);return b;}

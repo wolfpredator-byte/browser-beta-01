@@ -213,7 +213,7 @@ const tabbarHome=document.createComment('posto della barra delle schede');
 function placeBlock(node,block,frame){
  for(const prop of ['left','right','top','bottom','width','height'])node.style[prop]='';
  if(!block)return;
- // I lati che non usiamo vanno su auto: il CSS di partenza ne fissa alcuni (top:94px, bottom:0…).
+ // I lati che non usiamo vanno su auto: il CSS di partenza ne fissa alcuni (top:56px, bottom:0…).
  for(const prop of ['left','right','top','bottom','width','height'])node.style[prop]='auto';
  node.style[block.side]=block.offset+'px';
  if(block.orientation==='vertical'){node.style.top=frame.top+'px';node.style.bottom=frame.bottom+'px';node.style.width=block.size+'px';}
@@ -228,7 +228,7 @@ let peekTimer=null;
 /** Le barre che stanno su un lato: l'intestazione è sempre in alto; schede e barra laterale dove le hai messe. */
 function peekBlocks(side){
  const f=state.frame||{},merged=!!f.sidebar?.merged,out=[];
- if(side==='top')out.push(document.querySelector('.window-titlebar'),document.querySelector('header.toolbar'));
+ if(side==='top')out.push(document.querySelector('header.toolbar'));
  if(f.sidebar?.side===side)out.push($('globalSidebar'));
  if(!merged&&f.tabs?.side===side)out.push(document.querySelector('.tabbar'));
  return out.filter(Boolean);

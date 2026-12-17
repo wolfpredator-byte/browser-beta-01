@@ -21,7 +21,7 @@
   const I={
     search:S('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>'),
     now:S('<path d="M13 3L5 13.5h6L10 21l8-10.5h-6z"/>'),
-    tabs:S('<rect x="3" y="6" width="18" height="14" rx="2.5"/><path d="M3 10h18M8 6V4h8v2"/>'),
+    tabs:S('<rect x="3" y="7" width="14" height="14" rx="2"/><path d="M7 3h12a2 2 0 0 1 2 2v12"/>'),
     projects:S('<path d="M3 7.5A1.5 1.5 0 0 1 4.5 6H9l2 2h8.5A1.5 1.5 0 0 1 21 9.5v8a1.5 1.5 0 0 1-1.5 1.5h-15A1.5 1.5 0 0 1 3 17.5z"/>'),
     file:S('<path d="M7 3h7l5 5v12a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M14 3v5h5"/>'),
     server:S('<rect x="4" y="4" width="16" height="7" rx="1.5"/><rect x="4" y="13" width="16" height="7" rx="1.5"/><path d="M8 7.5h.01M8 16.5h.01"/>'),
@@ -94,12 +94,18 @@
     $('palette').hidden=false;
     // Beta 0.47.4: senza foto della pagina (Home) sfochiamo la cornice stessa (#palette.flat): resta riconoscibile ma non compete.
     $('palette').classList.toggle('flat',!(message.backdrop&&message.bounds));
+    // Beta 0.47.7: chiuso per sbaglio con un clic fuori? Riaprendo entro 15 secondi ritrovi il testo, già selezionato.
+    st.mouseLive=false;st.mouse0=null;
+    const back=st.lost&&Date.now()-st.lost.at<15000?st.lost:null;st.lost=null;
+    if(back){st.q=back.q;st.scope=back.scope;}
+    // Le tessere di "Apri subito" vogliono subito la miniatura (schede e siti aperti).
+    const shots=st.items.filter(x=>x.now&&(x.pv==='tab'||x.pv==='site')).slice(0,5),turn=st.turn=(st.turn||0)+1;
     render(true);
     input().focus();
-    // Le tessere di "Apri subito" vogliono subito la miniatura (schede e siti aperti).
-    for(const x of st.items.filter(x=>x.now&&(x.pv==='tab'||x.pv==='site')).slice(0,5)){
+    if(back){input().select();askSuggestions();}
+    for(const x of shots){
       st.previews.set(x.id,null);
-      act('ccPreview',{id:x.id}).then(r=>{st.previews.set(x.id,r?.ok?r.result:null);if(st.open)render();});
+      act('ccPreview',{id:x.id}).then(r=>{if(turn!==st.turn)return;st.previews.set(x.id,r?.ok?r.result:null);if(st.open)render();});
     }
   }
   function close(){
@@ -172,7 +178,7 @@
     // Beta 0.47.6: combobox + listbox, così i lettori di schermo leggono il risultato scelto con ↑/↓ (aria-activedescendant).
     inputEl.setAttribute('role','combobox');inputEl.setAttribute('aria-expanded','true');
     inputEl.setAttribute('aria-controls','ccList');inputEl.setAttribute('aria-autocomplete','list');
-    inputEl.addEventListener('input',()=>{st.q=inputEl.value;st.sel=0;st.act=0;askSuggestions();render();announceCount();});
+    inputEl.addEventListener('input',()=>{st.q=inputEl.value;st.sel=0;st.act=0;st.hover=null;askSuggestions();render();announceCount();});
     inputEl.addEventListener('keydown',onKey);
     return inputEl;
   }
@@ -201,7 +207,9 @@
       st.suggest={text,list:r?.ok&&Array.isArray(r.result)?r.result:[]};render();
     }),200);
   }
-  const placeholder=()=>st.style==='ring'?'Cerca…':'Cerca, apri o crea qualcosa…  (> comandi · @ schede · # progetti · / fast link · ? JARVIS · + crea)';
+  const placeholder=()=>st.style==='ring'?'Cerca…':'Cerca, apri o crea…';
+  // Beta 0.47.7: i prefissi stavano solo nel testo della casella, tagliato a metà. Ora sono una riga leggibile, finché non scrivi.
+  const prefixHtml=()=>st.q?'':`<div class="cc-hint cc-prefix">${R.SECTIONS.filter(s=>s.prefix).map(s=>`<span><kbd>${esc(s.prefix.trim())}</kbd> ${esc(s.title)}</span>`).join('')}</div>`;
   const scopeChips=()=>{const {forced}=R.parseQuery(st.q);return R.SCOPES.map(([k,l],i)=>`<button class="cc-chip${(forced||st.scope)===k?' on':''}" data-scope="${k}" tabindex="-1" title="Ctrl+${i+1}" aria-pressed="${(forced||st.scope)===k}">${esc(l)}</button>`).join('');};
   const styleToggle=()=>`<button class="cc-style" data-style="${st.style==='ring'?'board':'ring'}" title="${st.style==='ring'?'Passa alla bacheca':'Passa all’anello'} (si ricorda la scelta)">${st.style==='ring'?I.board:I.ring}</button>`;
   const emptyHtml=()=>{const {text}=R.parseQuery(st.q);return `<div class="cc-empty"><b>Nessun risultato per «${esc(text)}»</b>Cambia «Dove cercare», oppure scrivi «? ${esc(text)}» per chiederlo a JARVIS.</div>`;};
@@ -246,8 +254,10 @@
   function renderBoard(){
     const cur=current();
     const nowG=groups.find(g=>g.id==='now');
+    // Beta 0.47.7: tessere compatte (icona e titolo); diventano grandi solo quando arriva una miniatura vera.
+    const noShots=nowG&&!nowG.shown.some(x=>st.previews.get(x.id)?.image);
     const tiles=nowG&&!nowG.collapsed?`<div class="cc-lab">${I.now}${esc(nowG.title)}${st.q?'':' · '+esc(st.active)}</div>
-      <div class="cc-tiles">${nowG.shown.map((x,i)=>{const k=indexOf('now',i);const p=st.previews.get(x.id);
+      <div class="cc-tiles${noShots?' flat':''}">${nowG.shown.map((x,i)=>{const k=indexOf('now',i);const p=st.previews.get(x.id);
         const shot=p?.image?`<img class="cc-shot" src="${esc(p.image)}" alt="">`:`<div class="cc-shot empty">${x.favicon?`<img src="${esc(x.favicon)}" alt="">`:I[KIND_ICON[x.kind]]||I.commands}</div>`;
         return `<button class="cc-tile${k===st.sel?' sel':''}" data-i="${k}" tabindex="-1" ${optAttrs(k)}>${shot}<b>${esc(x.label)}</b><span>${esc(x.detail||'')}</span></button>`;}).join('')}</div>`:'';
     const cards=groups.filter(g=>g.id!=='now').map(g=>{
@@ -262,7 +272,7 @@
       return `<section class="cc-card${g.collapsed?' closed':''}${g.id==='jarvis'?' j':''}" role="group" aria-label="${esc(g.title)}"><button class="cc-ch" data-toggle="${g.id}" tabindex="-1" aria-expanded="${!g.collapsed}">${I[SEC_ICON[g.id]]}<b>${esc(g.title)}</b><span class="n">${g.items.length}</span>${g.prefix?`<kbd>${esc(g.prefix.trim())}</kbd>`:''}<span class="tog">${I.down}</span></button>${inner}</section>`;
     }).join('');
     const pv=st.hover&&st.hoverAt&&!NO_PREVIEW.has(st.hover.kind)&&!st.hover.dynamic?`<div class="cc-pop" style="left:${st.hoverAt.x}px;top:${st.hoverAt.y}px">${previewHtml(st.hover)}</div>`:'';
-    return `<div class="cc-board"><div class="cc-top"><div class="cc-search">${I.search}<span id="ccSlot"></span><kbd>Esc</kbd></div><div class="cc-scopes">${scopeChips()}</div>${styleToggle()}</div>
+    return `<div class="cc-board"><div class="cc-top"><div class="cc-search">${I.search}<span id="ccSlot"></span><kbd>Esc</kbd></div><div class="cc-scopes">${scopeChips()}</div>${styleToggle()}${prefixHtml()}</div>
       <div class="cc-scroll" id="ccList" role="listbox" aria-label="Risultati">${noneLocalHtml()}${tiles}${cards?`<div class="cc-cards">${cards}</div>`:''}${!groups.length?emptyHtml():''}</div>
       ${cur?actionBar(cur):''}</div>${pv}`;
   }
@@ -310,7 +320,7 @@
         <div class="cc-core" style="width:${cs}px;height:${cs}px"><div class="cc-rinp">${I.search}<span id="ccSlot"></span></div>
           <span class="t">${g?esc(g.title):'Nessun risultato'}</span><span class="w" style="--w:${wsColor(st.active)}">Prima: ${esc(st.active)}</span></div>
         </div><div class="cc-ractions" style="max-width:${Math.max(2*Rr+80,360)}px">${orbit}</div></div>
-      <div class="cc-fan"><h3>${g?I[SEC_ICON[g.id]]+esc(g.title):''}<kbd>←</kbd><kbd>→</kbd></h3><div class="cc-scroll" id="ccList" role="listbox" aria-label="Risultati">${noneLocalHtml()}${fan}
+      <div class="cc-fan"><h3>${g?I[SEC_ICON[g.id]]+esc(g.title)+(g.prefix?`<kbd title="Scrivi ${esc(g.prefix.trim())} per cercare solo qui">${esc(g.prefix.trim())}</kbd>`:''):''}<kbd>←</kbd><kbd>→</kbd></h3><div class="cc-scroll" id="ccList" role="listbox" aria-label="Risultati">${noneLocalHtml()}${fan}
         ${g&&g.more?`<button class="cc-more" data-expand="${g.id}" tabindex="-1">Mostra tutti (${g.items.length}) <kbd>Ctrl+M</kbd></button>`:''}${!groups.length?emptyHtml():''}</div>${pv}</div></div>
       <div class="cc-foot cc-hint"><span><kbd>←</kbd><kbd>→</kbd> sezione</span><span><kbd>↑</kbd><kbd>↓</kbd> scegli</span><span><kbd>Tab</kbd> azioni</span><span><kbd>Invio</kbd> esegui</span><span><kbd>Esc</kbd> chiudi</span></div>`;
   }
@@ -319,7 +329,8 @@
   function bind(root){
     root.querySelectorAll('[data-i]').forEach(el=>{
       const k=+el.dataset.i;const x=flat[k]?.item;if(!x)return;
-      el.onmouseenter=()=>{
+      el.onmouseenter=el.onmousemove=()=>{
+        if(!st.mouseLive||st.hover?.id===x.id)return;
         if(st.style==='board'&&!el.classList.contains('cc-tile')){
           const r=el.getBoundingClientRect(),base=root.getBoundingClientRect();
           const w=320,left=r.right+12+w>base.right?r.left-w-12:r.right+12;
@@ -371,7 +382,13 @@
     else if(e.key==='Escape'){e.preventDefault();if(st.act){st.act=0;render();}else if(st.q){st.q='';inputEl.value='';st.sel=0;render();}else close();}
   }
 
-  $('palette').addEventListener('mousedown',e=>{if(!e.target.closest('#cc .cc-board,#cc .cc-ringwrap>*,#cc .cc-pop,#cc .cc-foot'))close();});
+  // Beta 0.47.7: un puntatore fermo non apre anteprime appena si apre il command center: conta dopo 4 px di movimento.
+  $('palette').addEventListener('mousemove',e=>{
+    if(st.mouseLive)return;
+    if(!st.mouse0)st.mouse0=[e.screenX,e.screenY];
+    else if(Math.hypot(e.screenX-st.mouse0[0],e.screenY-st.mouse0[1])>4)st.mouseLive=true;
+  },true);
+  $('palette').addEventListener('mousedown',e=>{if(!e.target.closest('#cc .cc-board,#cc .cc-ringwrap>*,#cc .cc-pop,#cc .cc-foot')){if(st.q)st.lost={q:st.q,scope:st.scope,at:Date.now()};close();}});
 
   window.CommandCenter={open,close,isOpen:()=>st.open,refreshStyle:style=>{if(['board','ring'].includes(style))st.style=style;if(st.open)render();}};
 })();
