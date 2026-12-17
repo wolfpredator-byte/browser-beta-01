@@ -68,3 +68,25 @@ test('Beta 0.36: modalità compatta, bordo regolabile e pagina che scivola sotto
   assert.deepEqual(peekShift(f,'right'),{dx:0,dy:0});
   assert.deepEqual(peekShift(f,null),{dx:0,dy:0});
 });
+
+test('Beta 0.50: modalità compatta, quale barra apre il bordo e quando il mouse è ancora sulla barra',()=>{
+  const {edgeSide,insidePeek}=require('../lib/frame-layout-rules.cjs');
+  const f=frameLayout(W,PRESETS.classico,'compact');
+  const at=(x,y,edge=12)=>edgeSide({x,y},W,f,edge);
+  assert.equal(at(800,0),'top');
+  assert.equal(at(800,W.height-1),'bottom');
+  assert.equal(at(5,450),'left');
+  assert.equal(at(5,450,3),null);                      // bordo stretto
+  assert.equal(at(W.width-1,450),null);                // a destra non c'è nessuna barra
+  assert.equal(at(800,450),null);
+  assert.equal(at(0,0),'top');                         // nell'angolo vince la barra in alto
+  assert.ok(insidePeek({x:800,y:HEADER+10},W,f,'top'));
+  assert.ok(!insidePeek({x:800,y:HEADER+20},W,f,'top'));
+  assert.ok(insidePeek({x:70,y:2},W,f,'left'));        // la colonna occupa tutta l'altezza
+  assert.ok(!insidePeek({x:200,y:450},W,f,'left'));
+  assert.ok(insidePeek({x:200,y:450},W,f,'left',{panelLeft:308})); // con un pannello aperto accanto
+  const r=frameLayout(W,PRESETS.destra,'compact');
+  assert.equal(edgeSide({x:W.width-1,y:450},W,r,12),'right');
+  assert.ok(insidePeek({x:W.width-MERGED_COLUMN,y:450},W,r,'right'));
+  assert.ok(!insidePeek({x:800,y:450},W,r,'right'));
+});

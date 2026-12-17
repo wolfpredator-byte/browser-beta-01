@@ -7,13 +7,13 @@ function openFind(){
  if(state.internalPage==='settings'){getSettingsPage().focusSearch();return;} // Beta 0.49: Ctrl+F cerca tra le impostazioni
  if(state.homeActive)return;
  findTab=state.activeTab;
- $('addressPill').hidden=true;$('findBar').hidden=false;
+ $('nav').hidden=true;$('findBar').hidden=false; // Beta 0.50: la ricerca sta dentro #addressPill: nascondendo quello spariva anche lei
  const input=$('findInput');input.focus();input.select();
  if(input.value)act('findInPage',{text:input.value,forward:true,findNext:true});
 }
 function closeFind(stop=true){
  if($('findBar').hidden)return;
- $('findBar').hidden=true;$('addressPill').hidden=false;$('findCount').textContent='';
+ $('findBar').hidden=true;$('nav').hidden=false;$('findCount').textContent='';
  if(stop)act('stopFind');
 }
 // Cambiando scheda la ricerca si chiude: apparteneva alla pagina precedente.

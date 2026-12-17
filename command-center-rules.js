@@ -26,7 +26,7 @@
   /** "Dove cercare": ovunque, solo il workspace attivo, o una sezione. */
   const SCOPES=[['all','Ovunque'],['ws','Questo workspace'],['tabs','Schede'],['projects','Progetti'],['links','Fast link'],['commands','Comandi'],['web','Web'],['jarvis','JARVIS']];
 
-  /** "> zen" → {text:'zen', forced:'commands'}. Il prefisso sceglie la sezione. */
+  /** "> compatta" → {text:'compatta', forced:'commands'}. Il prefisso sceglie la sezione. */
   function parseQuery(raw){
     const text=String(raw||'').trimStart();
     for(const s of SECTIONS){

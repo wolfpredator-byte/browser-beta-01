@@ -135,3 +135,9 @@ test('Beta 0.35/0.36: modalità OLED, nero puro ma lo sfondo resta', ()=>{
   assert.equal(v['--v-bar-alpha'],'1');
   assert.equal(v['--v-text'],r.cssVariables({mode:'scuro'})['--v-text']); // testo come il tema scuro
 });
+
+test('Beta 0.50: il pulsante della zen nascosto diventa quello della modalità compatta',()=>{
+  const {normalizeAppearance}=require('../lib/appearance-rules.cjs');
+  assert.deepEqual(normalizeAppearance({hidden:['zenButton','clock']}).hidden,['compactButton','clock']);
+  assert.deepEqual(normalizeAppearance({hidden:['zenButton','compactButton']}).hidden,['compactButton']);
+});

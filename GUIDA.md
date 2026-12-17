@@ -4,6 +4,42 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.50.0 — F11 accende la modalità compatta, via la modalità zen
+
+Installer PC: `dist\VARCO Setup 0.50.0.exe`.
+
+### Cosa cambia
+- **F11 accende e spegne la modalità compatta**, in tutte le finestre e anche mentre sei dentro una pagina. Ctrl+Maiusc+K fa la stessa cosa. Il pulsante in basso a destra, che prima era della zen, ora è il suo. In F1 trovi «Modalità compatta».
+- **Anche Home e Impostazioni vanno da bordo a bordo.** Prima lì le barre restavano e, vicino al bordo, rientravano da capo.
+- **Una barra alla volta.** Le colonne prendono tutta l'altezza: niente più pezzi tagliati della barra in alto e delle schede negli angoli o accanto ai pannelli.
+- **La barra degli indirizzi resta ferma mentre scrivi.** Prima scivolava via e tornava appena comparivano i suggerimenti. Ctrl+L la apre anche se è già aperta un'altra barra.
+- **Si apre quando vuoi tu.** Passando in fretta sul bordo per andare su un altro monitor non si apre niente, e nemmeno mentre trascini o selezioni. Da una barra all'altra si passa subito.
+- **Pannelli e vista divisa si muovono insieme alla barra.** Vale anche per pannelli web, notifiche e lettore. Se vai dalla barra al pannello accanto, il pannello non si sposta sotto il mouse. Scrivere in un pannello, nella Home o nelle Impostazioni non apre più la barra in alto.
+- **Cambiando scheda dalla barra in basso** la pagina nuova non copre più la barra.
+- **Corretto: Ctrl+F.** La ricerca nella pagina non compariva, nemmeno con le barre normali.
+- **Corretto:** scegliendo una disposizione pronta, il bordo sensibile tornava a «Media».
+
+### Tolto
+- **Modalità zen.** Con lei spariscono due cose che la compatta non fa: coprire la barra delle applicazioni di Windows e zittire le notifiche. I video a schermo intero funzionano come prima; se premi F11 durante un video, esci dal video.
+- Se avevi nascosto il pulsante della zen, resta nascosto quello della compatta: si riaccende da Impostazioni → Finestra e Home → Pulsanti visibili.
+
+### Test da fare
+- [ ] **T455**: premi F11 dentro un sito, sulla Home e nelle Impostazioni: le barre spariscono; di nuovo F11 e tornano.
+- [ ] **T456**: in compatta porta il mouse su ogni bordo: compare solo la barra di quel lato, intera. In alto ci sono anche i pulsanti della finestra.
+- [ ] **T457**: in compatta premi Ctrl+L, scrivi qualcosa e scegli un suggerimento: la barra resta ferma fino a Invio.
+- [ ] **T458**: con due monitor, attraversa in fretta il bordo della finestra: non si apre nessuna barra.
+- [ ] **T459**: in compatta apri la Cronologia dalla barra laterale e clicca una voce: il pannello non si sposta mentre ci arrivi.
+- [ ] **T460**: in compatta dividi lo schermo trascinando una scheda dalla barra in basso sulla pagina.
+- [ ] **T461**: Ctrl+F su un sito, con e senza compatta: scrivi e passa da un risultato all'altro con Invio.
+- [ ] **T462**: un video a schermo intero, poi F11: esci dal video e la compatta resta com'era.
+
+**Stato:**
+- Provato in VARCO con un profilo di prova e pagine locali, misurando posizione di pagina e barre: le sette disposizioni, i tre temi, 780 px, vista divisa, pannelli, pannello web, due finestre, animazioni spente, tutorial, video a schermo intero, riavvio con la compatta accesa.
+- **Non provati:** il mouse vero (nelle prove la sua posizione era simulata), due monitor, il trascinamento di una scheda per dividere lo schermo, il lettore multimediale sopra la barra, siti veri, l'installer.
+- **Installer con firma Widevine valida** (castLabs EVS), controllata durante la costruzione. La riproduzione su Netflix, Prime Video e Disney+ non è stata provata.
+
+---
+
 ## Beta 0.49.1 — Permessi dei siti e link verso le app, in un posto solo
 
 Installer PC: `dist\VARCO Setup 0.49.1.exe`. Comprende anche la 0.49.0 (Impostazioni rifatte).

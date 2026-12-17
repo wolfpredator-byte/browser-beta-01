@@ -11,14 +11,17 @@ const commandCenter=new window.CommandCenterPanel($('cc'),{
  panel:panel=>act('openSidePanel',{panel}),
  close:()=>{$('palette').hidden=true;const img=$('paletteBackdrop');img.hidden=true;img.removeAttribute('src');return act('closePalette');}
 },$('palette'));
+function placePalette({area:a,bounds:b}){
+ if(a)Object.assign($('cc').style,{left:a.x+'px',top:a.y+'px',right:'auto',bottom:'auto',width:a.width+'px',height:a.height+'px'});
+ if(b&&!$('paletteBackdrop').hidden)Object.assign($('paletteBackdrop').style,{left:b.x+'px',top:b.y+'px',width:b.width+'px',height:b.height+'px'});
+}
 function openFloatingPalette(message){
  // F1 mentre i suggerimenti della barra erano aperti: la pagina è già nascosta, cambiamo solo vista.
  suggestOpen=false;suggestRequested=false;$('suggest').hidden=true;
  closeFind(false);
  setBackdrop(message,true);
  // Al centro dello spazio della pagina. Sulla Home non c'è una foto da sfocare: si sfoca la cornice (#palette.flat).
- const a=message.area;
- if(a)Object.assign($('cc').style,{left:a.x+'px',top:a.y+'px',right:'auto',bottom:'auto',width:a.width+'px',height:a.height+'px'});
+ placePalette(message);
  $('palette').classList.toggle('flat',$('paletteBackdrop').hidden);
  $('palette').hidden=false;
  commandCenter.open(message.cc||{});
@@ -61,7 +64,7 @@ function renderLoadLine(){
  lineState=next;
 }
 
-// ── Orologio in basso a destra e modalità zen (Beta 0.19) ────────────────
+// ── Orologio in basso a destra (Beta 0.19) e modalità compatta (F11, Beta 0.50) ────────────────
 function renderClock(){
  const now=new Date();
  $('clockTime').textContent=now.toLocaleTimeString('it-IT',{hour:'2-digit',minute:'2-digit'});
@@ -71,7 +74,7 @@ function renderClock(){
 renderClock();
 // Si aggiorna allo scoccare di ogni minuto.
 setTimeout(()=>{renderClock();setInterval(renderClock,60000);},(60-new Date().getSeconds())*1000+50);
-$('zenButton').onclick=()=>act('toggleZen');
+$('compactButton').onclick=()=>act('toggleCompact');
 
 // ── File trascinati sulla finestra → visualizzatore (Beta 0.20) ──────────
 // (Quelli lasciati sopra una pagina web li intercetta il processo principale.)
@@ -98,6 +101,7 @@ window.browserAPI.onUi(message=>{
  }
  else if(message?.type==='openFind')openFind();
  else if(message?.type==='palette')showSuggestions(message);
+ else if(message?.type==='paletteArea')placePalette(message); // Beta 0.50: F11 con il command center aperto
  // Beta 0.42: tutorial — foto della pagina al posto della pagina (nascosta) e eventi che completano i passi.
  else if(message?.type==='tourBackdrop')setBackdrop(message,true);
  else if(message?.type==='tourEvent')window.Tour?.event(message.name);

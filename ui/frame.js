@@ -109,7 +109,6 @@ function render(){
  // Il CSS nasconde le etichette quando sidebarMode è compact e libera lo spazio se hidden.
  document.body.dataset.sidebarMode=state.sidebarMode||'compact';
  document.body.dataset.incognito=state.incognito?'true':'false'; // Beta 0.36
- document.body.dataset.zen=state.zen?'true':'false';
  // Beta 0.17: il colore del workspace attivo colora la scheda attiva e il selettore in basso.
  const activeColor=state.workspaces.find(x=>x.name===state.activeWorkspace)?.color;
  if(activeColor)document.body.style.setProperty('--ws-active',activeColor);else document.body.style.removeProperty('--ws-active');

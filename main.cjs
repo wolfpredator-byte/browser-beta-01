@@ -107,6 +107,8 @@ function start(){
     if(!command)return false;
     const w=windowOfAnyContents(contents);
     if(!w)return false;
+    // Beta 0.50: tenendo premuto F11 la modalità compatta non deve accendersi e spegnersi a raffica.
+    if(command==='toggleCompact'&&input.isAutoRepeat)return true;
     // Beta 0.38: Alt+N → fast link; se il workspace non ne ha uno con quella scorciatoia, il tasto resta al sito.
     if(command.startsWith('openFastLink:')){
       const key=Number(command.split(':')[1]);

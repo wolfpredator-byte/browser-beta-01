@@ -40,6 +40,14 @@ test('scorciatoie principali',()=>{
   assert.equal(key('ArrowLeft',{alt:true}),'back');
 });
 
+test('Beta 0.50: F11 è la modalità compatta, anche con Ctrl+Maiusc+K',()=>{
+  const key=(key,mods={})=>shortcutCommand({type:'keyDown',key,control:false,shift:false,alt:false,...mods});
+  assert.equal(key('F11'),'toggleCompact');
+  assert.equal(key('K',{control:true,shift:true}),'toggleCompact');
+  assert.equal(key('F11',{shift:true}),null);
+  assert.equal(shortcutCommand({type:'keyUp',key:'F11'}),null);
+});
+
 test('i tasti normali e i rilasci restano ai siti',()=>{
   assert.equal(shortcutCommand({type:'keyDown',key:'a',control:false,shift:false,alt:false}),null);
   assert.equal(shortcutCommand({type:'keyDown',key:'c',control:true,shift:false,alt:false}),null); // Copia

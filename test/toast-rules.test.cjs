@@ -22,7 +22,3 @@ test('toast: categoria spenta nasconde gli avvisi ma non le domande',()=>{
   assert.equal(shouldShow({id:'rename'},off),true);
 });
 
-test('toast: zen nasconde tutto tranne i forzati',()=>{
-  assert.equal(shouldShow({id:'password-1',ask:true},{},{zen:true}),false);
-  assert.equal(shouldShow({id:'zen',force:true},{},{zen:true}),true);
-});

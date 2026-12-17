@@ -208,7 +208,7 @@ function renderTabStrip(strip,entries){
 // Il processo principale manda dove sta ogni blocco (lib/frame-layout-rules.cjs): qui lo agganciamo al
 // suo bordo. Se schede e barra laterale stanno dallo stesso lato si uniscono: la barra delle schede
 // entra nella barra laterale (colonna unica come Arc e Zen, o una barra sola).
-let appliedFrame=null;
+let appliedFrame=null,appliedLayout=null;
 const tabbarHome=document.createComment('posto della barra delle schede');
 function placeBlock(node,block,frame){
  for(const prop of ['left','right','top','bottom','width','height'])node.style[prop]='';
@@ -219,63 +219,78 @@ function placeBlock(node,block,frame){
  if(block.orientation==='vertical'){node.style.top=frame.top+'px';node.style.bottom=frame.bottom+'px';node.style.width=block.size+'px';}
  else{node.style.left='0px';node.style.right='0px';node.style.height=block.size+'px';}
 }
-// ── Modalità compatta (Beta 0.28) ────────────────────────────────────────
-// La pagina va da bordo a bordo. Col mouse sul bordo il processo principale (lib/compact.cjs) manda
-// le foto delle pagine: la cornice le mette al loro posto e fa entrare SOPRA la barra di quel lato.
-// Solo dopo le pagine vere si nascondono, così la pagina non si sposta e non lampeggia.
+// ── Modalità compatta (F11; Beta 0.28, rifinita nella 0.50) ───────────────
+// La pagina va da bordo a bordo. Col mouse sul bordo il processo principale (lib/compact.cjs) apre la barra
+// di quel lato e sposta le pagine vere; qui la barra entra e ciò che disegna la cornice (Home, Impostazioni,
+// pannelli, vista divisa) scivola della stessa misura, con la stessa durata e la stessa curva.
 const COMPACT_TYPING='input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea,select';
-let peekTimer=null;
-/** Le barre che stanno su un lato: l'intestazione è sempre in alto; schede e barra laterale dove le hai messe. */
-function peekBlocks(side){
- const f=state.frame||{},merged=!!f.sidebar?.merged,out=[];
- if(side==='top')out.push(document.querySelector('header.toolbar'));
- if(f.sidebar?.side===side)out.push($('globalSidebar'));
- if(!merged&&f.tabs?.side===side)out.push(document.querySelector('.tabbar'));
- return out.filter(Boolean);
+let peekSide=null;
+const barNodes=()=>({toolbar:document.querySelector('header.toolbar'),sidebar:$('globalSidebar'),tabbar:document.querySelector('.tabbar')});
+/** Su quale lato sta la barra che contiene un elemento (null se non è in una barra). */
+const barSideOf=node=>node?.closest?.('[data-bar]')?.dataset.bar||null;
+/** Stato e distanza di ogni barra, e spostamento di ciò che sta nella cornice. */
+function syncPeek(){
+ const f=state.frame;if(!f)return;
+ const {toolbar,sidebar,tabbar}=barNodes(),merged=!!f.sidebar?.merged;
+ for(const [node,side] of [[toolbar,'top'],[sidebar,f.sidebar?.side],[tabbar,merged?null:f.tabs?.side]]){
+   if(side)node.dataset.bar=side;else delete node.dataset.bar;
+   node.toggleAttribute('data-peek-on',!!side&&side===peekSide);
+ }
+ const body=document.body,size=f[peekSide]||0;
+ for(const side of ['top','bottom','left','right'])body.style.setProperty('--bar-'+side,(f[side]||0)+'px');
+ const dx=peekSide==='left'?size:peekSide==='right'?-size:0,dy=peekSide==='top'?size:peekSide==='bottom'?-size:0;
+ body.style.setProperty('--peek',f.compact&&size?dx+'px '+dy+'px':'none');
 }
 function showCompactPeek(message){
+ const left=peekSide&&message.side!==peekSide?peekSide:null;
+ peekSide=message.side||null;
  const body=document.body;
- clearTimeout(peekTimer);
- if(!message.side){
-   body.classList.add('peek-leaving');
-   peekTimer=setTimeout(()=>{
-     body.classList.remove('peek-leaving');delete body.dataset.peek;
-     for(const n of document.querySelectorAll('[data-peek-on]'))n.removeAttribute('data-peek-on');
-   },320);
-   return;
- }
- body.classList.remove('peek-leaving');
- // Beta 0.36: niente foto, la pagina vera scivola di lato (lib/compact.cjs): la barra entra subito.
- for(const n of document.querySelectorAll('[data-peek-on]'))n.removeAttribute('data-peek-on');
- for(const n of peekBlocks(message.side))n.setAttribute('data-peek-on','');
- body.dataset.peek=message.side;
+ if(message.instant){body.classList.add('peek-instant');requestAnimationFrame(()=>requestAnimationFrame(()=>body.classList.remove('peek-instant')));}
+ syncPeek();
+ // La barra si è chiusa: il cursore non deve restare in un campo nascosto (tornerebbe aperta da sola).
+ if(left&&barSideOf(document.activeElement)===left)document.activeElement.blur();
 }
-// Mentre scrivi (barra degli indirizzi, ricerca nella pagina) le barre restano aperte.
-document.addEventListener('focusin',e=>{if(state.frame?.config?.compact&&e.target.matches(COMPACT_TYPING))act('compactHold',{on:true});});
-document.addEventListener('focusout',e=>{if(state.frame?.config?.compact&&e.target.matches(COMPACT_TYPING))act('compactHold',{on:false});});
+// Mentre scrivi in una barra, o ti ci muovi con la tastiera, quella barra resta aperta. I campi di pannelli, Home e Impostazioni no.
+document.addEventListener('focusin',e=>{
+ if(!state.frame?.compact)return;
+ const side=barSideOf(e.target);
+ if(side&&(e.target.matches(COMPACT_TYPING)||e.target.matches(':focus-visible')))act('compactHold',{on:true,side});
+});
+document.addEventListener('focusout',e=>{if(state.frame?.compact&&barSideOf(e.target))act('compactHold',{on:false});});
 function applyFrame(){
  const f=state.frame;if(!f)return;
- document.body.dataset.compact=f.config?.compact?'true':'false';
- const key=JSON.stringify([f.top,f.bottom,f.left,f.right,f.sidebar&&[f.sidebar.side,f.sidebar.offset,f.sidebar.size,f.sidebar.merged],f.tabs&&[f.tabs.side,f.tabs.offset,f.tabs.size]]);
+ const compact=!!f.compact,flip=document.body.dataset.compact!==String(compact);
+ document.body.dataset.compact=String(compact);
+ if(flip){
+   const b=$('compactButton');b.setAttribute('aria-pressed',String(compact));
+   b.title=compact?'Esci dalla modalità compatta: rimette le barre (F11)':'Modalità compatta: nasconde le barre (F11)';
+   if(!compact)peekSide=null;
+   if(f.tour)setTimeout(()=>window.dispatchEvent(new Event('resize')),260); // il riflettore si rimette sulle barre
+ }
+ const key=JSON.stringify([compact,f.top,f.bottom,f.left,f.right,f.sidebar&&[f.sidebar.side,f.sidebar.offset,f.sidebar.size,f.sidebar.merged],f.tabs&&[f.tabs.side,f.tabs.offset,f.tabs.size]]);
  if(key===appliedFrame)return;
- const first=appliedFrame===null;
+ const first=appliedFrame===null,from=appliedLayout;
+ appliedLayout=JSON.stringify([f.sidebar?.side,f.sidebar?.merged,f.tabs?.side]);
  appliedFrame=key;
  const body=document.body;
- for(const [name,value] of [['top',f.top],['bottom',f.bottom],['left',f.left],['right',f.right]])body.style.setProperty('--frame-'+name,value+'px');
+ for(const [name,value] of [['top',f.top],['bottom',f.bottom],['left',f.left],['right',f.right]])body.style.setProperty('--frame-'+name,(compact?0:value)+'px');
+ // In modalità compatta le barre compaiono una alla volta: le colonne prendono tutta l'altezza della finestra.
+ const box=compact?{top:0,bottom:0}:f;
  const sidebar=$('globalSidebar'),tabbar=document.querySelector('.tabbar');
  if(!tabbarHome.parentNode)tabbar.before(tabbarHome);
  const merged=!!f.sidebar?.merged;
  if(merged&&tabbar.parentNode!==sidebar)$('addWorkspace').after(tabbar);
  if(!merged&&tabbar.parentNode===sidebar)tabbarHome.after(tabbar);
- placeBlock(sidebar,f.sidebar,f);
- placeBlock(tabbar,merged?null:f.tabs,f);
+ placeBlock(sidebar,f.sidebar,box);
+ placeBlock(tabbar,merged?null:f.tabs,box);
+ syncPeek();
  body.dataset.merged=merged?'true':'false';
  body.dataset.sidebarSide=f.sidebar?.side||'none';
  body.dataset.sidebarOrientation=f.sidebar?.orientation||'vertical';
  body.dataset.tabsOrientation=(merged?f.sidebar.orientation:f.tabs?.orientation)||'horizontal';
  body.dataset.tabsSide=(merged?f.sidebar.side:f.tabs?.side)||'bottom';
  // Cambiando disposizione la barra delle schede si ridisegna (orientamento diverso) e la cornice entra piano.
- if(!first){scrolledToTab=null;body.classList.remove('frame-change');void body.offsetWidth;body.classList.add('frame-change');setTimeout(()=>body.classList.remove('frame-change'),500);}
+ if(!first&&from!==appliedLayout){scrolledToTab=null;body.classList.remove('frame-change');void body.offsetWidth;body.classList.add('frame-change');setTimeout(()=>body.classList.remove('frame-change'),500);}
 }
 // ── Stile per sito (Beta 0.28) ───────────────────────────────────────────
 // Un CSS tuo per il sito della scheda attiva: ogni modifica si vede subito sulla pagina.

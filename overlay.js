@@ -51,6 +51,7 @@ function render(t){
 
 window.overlayAPI.onToast(t=>{
   if(!t||!t.id)return;
+  if(t.dismiss){dismiss(t.id);return;}
   const old=stack.querySelector(`[data-id="${CSS.escape(t.id)}"]`);
   const node=render(t);
   if(old&&!old.classList.contains('leaving')){node.style.animation='none';old.replaceWith(node);}

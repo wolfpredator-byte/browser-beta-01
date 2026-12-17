@@ -296,7 +296,7 @@ body[data-downloads-open="true"] #loadError{right:340px}
 .i-search{--i:url(assets/icons/search.svg)}.i-settings{--i:url(assets/icons/settings.svg)}.i-settings-tab{--i:url(assets/icons/settings-tab.svg)}.i-shield{--i:url(assets/icons/shield.svg)}
 .i-shield-warning{--i:url(assets/icons/shield-warning.svg)}.i-sidebar-toggle{--i:url(assets/icons/sidebar-toggle.svg)}.i-stack-closed{--i:url(assets/icons/stack-closed.svg)}.i-stack-open{--i:url(assets/icons/stack-open.svg)}
 .i-tab-more{--i:url(assets/icons/tab-more.svg)}.i-tab-new{--i:url(assets/icons/tab-new.svg)}.i-tab-reopen{--i:url(assets/icons/tab-reopen.svg)}.i-tabs{--i:url(assets/icons/tabs.svg)}
-.i-warning{--i:url(assets/icons/warning.svg)}.i-workspace-add{--i:url(assets/icons/workspace-add.svg)}.i-panel-add{--i:url(assets/icons/panel-add.svg)}.i-swap{--i:url(assets/icons/swap.svg)}.i-zen{--i:url(assets/icons/zen.svg)}.i-workspace-switch{--i:url(assets/icons/workspace-switch.svg)}.i-ws-default{--i:url(assets/icons/ws-default.svg)}
+.i-warning{--i:url(assets/icons/warning.svg)}.i-workspace-add{--i:url(assets/icons/workspace-add.svg)}.i-panel-add{--i:url(assets/icons/panel-add.svg)}.i-swap{--i:url(assets/icons/swap.svg)}.i-compact{--i:url(assets/icons/compact.svg)}.i-workspace-switch{--i:url(assets/icons/workspace-switch.svg)}.i-ws-default{--i:url(assets/icons/ws-default.svg)}
 .i-ws-gaming{--i:url(assets/icons/ws-gaming.svg)}.i-ws-personal{--i:url(assets/icons/ws-personal.svg)}.i-ws-project{--i:url(assets/icons/ws-project.svg)}
 
 /* Tema VARCO: vetro scuro, accento viola. Sovrascrive i colori delle beta precedenti
@@ -334,7 +334,7 @@ button.tool{display:inline-flex;align-items:center;justify-content:center;paddin
 .address-pill button.tool{height:30px;min-width:30px;padding:5px}
 #siteButton .i{width:17px;height:17px}
 #siteButton.insecure{color:#f2c94c}
-#findBar{flex:1}
+#findBar{flex:1;min-width:0;margin:0;padding:0 2px 0 8px;border:0;background:none} /* Beta 0.50: sta già dentro la pillola della barra degli indirizzi */
 .orb-mini{background:radial-gradient(circle at 35% 30%,#b8adff,#5b4ae6 60%,#2a2170);border:1px solid var(--v-line-strong);box-shadow:0 0 14px rgba(var(--v-accent-rgb),.45)}
 .orb-mini span{background:#fff;opacity:.9}
 
@@ -573,16 +573,12 @@ body[style*="--ws-active"] #splitFocus{box-shadow:0 0 0 2px var(--ws-active),0 0
 #splitLayer.dragging .split-ghost{display:flex}
 #splitLayer.dragging #splitDivider::after{background:var(--v-accent-2)}
 
-/* ═══ BETA 0.19 — orologio, modalità zen, ambiente di lavoro ═══ */
+/* ═══ BETA 0.19 — orologio, ambiente di lavoro ═══ */
 #clock{display:flex;flex-direction:column;align-items:flex-end;justify-content:center;line-height:1.1;padding:0 6px 0 10px;
   border-left:1px solid var(--v-line);margin-left:4px;cursor:default;user-select:none}
 #clockTime{font-size:13px;font-weight:600;color:var(--v-text);font-variant-numeric:tabular-nums}
 #clockDate{font-size:10px;color:var(--v-muted);text-transform:capitalize}
-#zenButton .i{width:16px;height:16px}
-/* Zen: la cornice sparisce; la pagina (WebContentsView) copre già tutta la finestra. */
-body[data-zen="true"] .toolbar,body[data-zen="true"] #globalSidebar,
-body[data-zen="true"] .tabbar,body[data-zen="true"] #sidePanel,body[data-zen="true"] .download-drawer,body[data-zen="true"] #splitControls{display:none!important}
-body[data-zen="true"] #dashboard,body[data-zen="true"] #loadError{top:0;left:0;right:0;bottom:0;border-radius:0;box-shadow:none}
+#compactButton .i{width:16px;height:16px}
 /* Beta 0.23: elenco dei giochi e programmi installati. */
 .app-picker{display:flex;flex-direction:column;gap:8px;margin:8px 0;padding:10px;border:1px solid var(--v-line);border-radius:12px;background:rgba(var(--v-bg-rgb),.45)}
 .app-picker-list{display:flex;flex-direction:column;max-height:260px;overflow:auto;margin:0 -4px}
@@ -831,7 +827,7 @@ body[data-tabs-orientation="horizontal"] .tab.stacked{flex-basis:170px;width:170
 
 /* Barra delle schede in verticale (colonna): commutatore in alto, schede al centro, comandi in basso. */
 body[data-tabs-orientation="vertical"] .tabbar{display:grid;grid-template-columns:repeat(3,auto) 1fr auto;
-  grid-template-areas:"switch switch switch switch switch" "tabs tabs tabs tabs tabs" "count new reopen . zen" "clock clock clock clock clock";
+  grid-template-areas:"switch switch switch switch switch" "tabs tabs tabs tabs tabs" "count new reopen . compact" "clock clock clock clock clock";
   grid-template-rows:auto 1fr auto auto;align-items:center;gap:6px;padding:8px;border-top:0;height:auto}
 body[data-tabs-orientation="vertical"] #workspaceSwitcher{grid-area:switch;max-width:none;width:100%}
 body[data-tabs-orientation="vertical"] #tabs{grid-area:tabs;flex-direction:column;align-items:stretch;overflow-x:hidden;overflow-y:auto;
@@ -846,7 +842,7 @@ body[data-tabs-orientation="vertical"] #tabCount{grid-area:count}
 body[data-tabs-orientation="vertical"] #new{grid-area:new}
 body[data-tabs-orientation="vertical"] #reopenClosed{grid-area:reopen}
 body[data-tabs-orientation="vertical"] .tabbar-spacer{display:none}
-body[data-tabs-orientation="vertical"] #zenButton{grid-area:zen}
+body[data-tabs-orientation="vertical"] #compactButton{grid-area:compact}
 body[data-tabs-orientation="vertical"] #clock{grid-area:clock;justify-self:center}
 
 /* Colonna unica (barra laterale + schede): workspace come icone in alto, schede al centro, strumenti in basso. */
@@ -972,22 +968,29 @@ body[data-tabs-orientation="vertical"] .tab[data-drop="after"]::after{bottom:-13
 .site-style-editor{width:100%;min-height:340px;resize:vertical;padding:10px 12px;border:1px solid var(--v-line);border-radius:var(--r-md);
   background:rgba(var(--v-field-rgb),.35);color:inherit;font:12.5px/1.55 'Cascadia Code',Consolas,monospace;tab-size:2;outline:none}
 .site-style-editor:focus{border-color:var(--v-accent)}
-/* Modalità compatta (Beta 0.28): le barre entrano sopra la foto della pagina, dal loro lato. */
-body[data-peek] [data-peek-on]{position:relative;z-index:40!important;background:rgba(var(--v-bg-rgb),.9)!important;backdrop-filter:blur(18px) saturate(1.2);
-  box-shadow:0 10px 40px rgba(0,0,0,.45);transition:transform var(--dur-2) var(--ease-out),opacity var(--dur-2) var(--ease-out)}
-body[data-peek] #globalSidebar[data-peek-on],body[data-peek] .tabbar[data-peek-on]{position:absolute}
-body[data-peek="top"] [data-peek-on]{animation:peek-top var(--dur-2) var(--ease-out)}
-body[data-peek="bottom"] [data-peek-on]{animation:peek-bottom var(--dur-2) var(--ease-out)}
-body[data-peek="left"] [data-peek-on]{animation:peek-left var(--dur-2) var(--ease-out)}
-body[data-peek="right"] [data-peek-on]{animation:peek-right var(--dur-2) var(--ease-out)}
-@keyframes peek-top{from{transform:translateY(-100%);opacity:.4}}
-@keyframes peek-bottom{from{transform:translateY(100%);opacity:.4}}
-@keyframes peek-left{from{transform:translateX(-100%);opacity:.4}}
-@keyframes peek-right{from{transform:translateX(100%);opacity:.4}}
-body.peek-leaving[data-peek="top"] [data-peek-on]{transform:translateY(-100%);opacity:0}
-body.peek-leaving[data-peek="bottom"] [data-peek-on]{transform:translateY(100%);opacity:0}
-body.peek-leaving[data-peek="left"] [data-peek-on]{transform:translateX(-100%);opacity:0}
-body.peek-leaving[data-peek="right"] [data-peek-on]{transform:translateX(100%);opacity:0}
+/* Modalità compatta (F11; Beta 0.28, rifinita nella 0.50). La pagina va da bordo a bordo e le barre stanno fuori dalla finestra;
+   quella del bordo col mouse entra ([data-peek-on]) mentre il resto della cornice scivola di --peek (ui/tabs.js → syncPeek).
+   Durata e curva sono quelle delle pagine vere (lib/motion.cjs): 200 ms, 90 ridotte, 0 spente. */
+body{--peek:none;--peek-move:var(--dur-2) cubic-bezier(.215,.61,.355,1)}
+[data-bar]:not(#_){transition:translate var(--peek-move),visibility 0s}
+body[data-compact="true"] [data-bar]:not(#_){visibility:hidden;z-index:40;background:rgba(var(--v-bg-rgb),.94);transition:translate var(--peek-move),visibility 0s var(--dur-2)}
+body[data-compact="true"] .toolbar[data-bar]:not(#_){position:relative;app-region:no-drag}
+body[data-compact="true"] [data-bar="top"]:not(#_){translate:0 calc(var(--bar-top)*-1);border-bottom-color:var(--v-line)}
+body[data-compact="true"] [data-bar="bottom"]:not(#_){translate:0 var(--bar-bottom);border-top-color:var(--v-line)}
+body[data-compact="true"] [data-bar="left"]:not(#_){translate:calc(var(--bar-left)*-1) 0;border-right-color:var(--v-line)}
+body[data-compact="true"] [data-bar="right"]:not(#_){translate:var(--bar-right) 0;border-left-color:var(--v-line)}
+body[data-compact="true"] [data-bar]:not(#_)[data-peek-on]{visibility:visible;translate:0 0;transition:translate var(--peek-move),visibility 0s}
+body[data-compact="true"] .toolbar[data-peek-on]:not(#_){app-region:drag}
+body[data-compact="true"] #globalSidebar .tabbar{background:none}
+/* Ciò che disegna la cornice: da bordo a bordo, e si sposta con la barra aperta. */
+#dashboard,#loadError,#sidePanel,.download-drawer,#webPanelHead,#webPanelGrip,#splitLayer{translate:var(--peek);transition:translate var(--peek-move)}
+body[data-compact="true"]{--gap:0px;--page-radius:0px}
+body[data-compact="true"] #dashboard,body[data-compact="true"] #loadError{box-shadow:none}
+/* Le barre fuori dalla finestra non devono rendere scorrevole la cornice: un focus() la farebbe saltare (clip: non scorre nemmeno da codice). */
+html{overflow:hidden}
+body{position:relative;height:100vh;overflow:clip}
+body.peek-instant :is([data-bar],#dashboard,#loadError,#sidePanel,.download-drawer,#webPanelHead,#webPanelGrip,#splitLayer){transition:none!important}
+#compactButton[aria-pressed="true"]{color:var(--v-accent)}
 /* Vista divisa (Beta 0.28): barretta in cima a ogni riquadro, come Vivaldi. */
 .split-head{position:fixed;pointer-events:auto;display:flex;align-items:center;gap:7px;padding:0 4px 0 9px;
   border-radius:9px 9px 0 0;background:rgba(var(--v-bg-rgb),.72);color:var(--v-muted);font-size:11.5px;cursor:default;

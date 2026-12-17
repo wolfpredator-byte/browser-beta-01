@@ -12,7 +12,7 @@ const items=[
   {id:4,sec:'projects',kind:'project',label:'VARCO',detail:'C:\\Projects\\varco',ws:'Sviluppo',now:true},
   {id:5,sec:'links',kind:'link',label:'Unity Manual',ws:'Studio'},
   {id:6,sec:'links',kind:'link',label:'Electron docs',ws:'Sviluppo',pinned:true},
-  {id:7,sec:'commands',kind:'command',label:'Modalità zen',keywords:'focus'},
+  {id:7,sec:'commands',kind:'command',label:'Modalità compatta',keywords:'focus'},
   {id:8,sec:'web',kind:'history',label:'Unity Asset Store',detail:'assetstore.unity.com'},
   {id:9,sec:'create',kind:'note',label:'Nota'}
 ];
@@ -21,7 +21,7 @@ const dyn=text=>[{id:'d0',sec:'web',kind:'web',label:`Cerca «${text}»`,dynamic
   {id:'d2',sec:'create',kind:'note',label:`Nota «${text}»`,dynamic:true,always:true}];
 
 test('prefissi: scelgono la sezione e restano fuori dal testo',()=>{
-  assert.deepEqual(parseQuery('> zen'),{text:'zen',forced:'commands'});
+  assert.deepEqual(parseQuery('> compatta'),{text:'compatta',forced:'commands'});
   assert.deepEqual(parseQuery('@unity'),{text:'unity',forced:'tabs'});
   assert.deepEqual(parseQuery('g gatti'),{text:'gatti',forced:'web'});
   assert.deepEqual(parseQuery('gatti'),{text:'gatti',forced:null});
@@ -74,7 +74,7 @@ test('dove cercare: solo il workspace attivo, o una sezione sola',()=>{
   assert.ok(!flatten(ws).some(f=>f.item.ws==='Studio'));
   const only=buildGroups(items,'unity',{active:'Sviluppo',scope:'tabs',dynamic:dyn});
   assert.deepEqual(only.map(g=>g.id),['tabs']);
-  const forced=buildGroups(items,'> zen',{active:'Sviluppo',dynamic:dyn});
+  const forced=buildGroups(items,'> compatta',{active:'Sviluppo',dynamic:dyn});
   assert.deepEqual(forced.map(g=>g.id),['commands']);
 });
 

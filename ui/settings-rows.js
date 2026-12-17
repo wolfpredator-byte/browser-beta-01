@@ -111,7 +111,7 @@
         sel('barside','Barra laterale','Workspace e strumenti.',L.sidebar,SIDES,sidebar=>run('setLayout',{sidebar}),{words:'posizione lato'}),
         L.tabs===L.sidebar&&['left','right'].includes(L.tabs)?sw('merge','Una colonna sola','Workspace in alto, schede al centro, strumenti in basso.',L.merge,merge=>run('setLayout',{merge}),{child:true,words:'unisci arc zen'}):null]},
       {title:'Modalità compatta',rows:[
-        sw('compact','Pagina a tutta finestra','Le barre compaiono quando porti il mouse sul bordo. Ctrl+Maiusc+K.',L.compact,on=>{if(!!x.st().frame?.config?.compact!==on)return run('toggleCompact');},{words:'compatta nascondi barre schermo intero'}),
+        sw('compact','Pagina a tutta finestra','In tutte le finestre, Home e Impostazioni comprese. Le barre compaiono quando porti il mouse sul bordo. F11.',L.compact,on=>{if(!!x.st().frame?.config?.compact!==on)return run('toggleCompact');},{words:'compatta nascondi barre schermo intero'}),
         sel('edge','Bordo che le richiama','',L.compactEdge||'medio',Object.entries(st.frame?.compactEdges||{}),edge=>run('setCompactEdge',{edge}),{child:true,off:!L.compact,words:'compatta'})]},
       {title:'Pulsanti visibili',rows:Object.entries(a.hideable).map(([where,list])=>({id:'btn-'+where,label:where==='sidebar'?'Barra laterale':'Barre in alto e in basso',
         desc:where==='sidebar'?'Quelli che nascondi restano in F1 e nelle scorciatoie.':'',words:['icone nascondi mostra',...Object.values(list)],sig:a.hidden,
