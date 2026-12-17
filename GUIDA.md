@@ -4,6 +4,49 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.49.0 — Impostazioni rifatte da capo
+
+Installer PC: è compreso in quello della 0.49.1. Progetto e scelte in `design/BRIEF-impostazioni.md`.
+
+### Cosa cambia
+- **Un indice e una pagina.** A sinistra 13 categorie con il loro stato («199.876 regole», «launcher acceso»), a destra le impostazioni. Niente più riquadri e pannello sopra.
+- **La ricerca trova davvero.** Cerca ogni singola impostazione, anche con parole diverse («cache», «zoom», «dark»), senza accenti o con un errore di battitura. Ctrl+F porta alla ricerca.
+- **Da sistemare.** Se qualcosa non va (scorciatoia occupata, liste scartate, telefono non in ascolto, aggiornamento non riuscito) compare in cima all'indice e un clic porta alla riga giusta.
+- **Niente salta.** Dopo un clic restano fermi sia il punto della pagina sia la tastiera. Le conferme aspettano la risposta, senza scadere. Se torni alle Impostazioni ritrovi la categoria e il punto.
+- **L'esito è sotto la riga:** cosa è stato fatto, oppure perché non è riuscito.
+- **Nuovo qui:** accendere JARVIS e la lettura delle pagine; raggruppare le schede da sole; scegliere il monitor del companion anche senza aprire il pannello Giochi.
+
+### Tolto
+- Il cursore «Bagliore»: gli aloni restano com'erano al valore normale.
+- I cinque riquadri della Home che non avevano più effetto: si gestiscono da «Personalizza la Home».
+- Gli interruttori doppi e la sezione delle password di VARCO quando è vuota.
+
+### Tasti
+| Tasto | Effetto |
+|---|---|
+| Ctrl+F | Cerca tra le impostazioni |
+| ↑ ↓ nell'indice | Cambia categoria |
+| → o Tab | Entra nella categoria |
+| Esc | Annulla una conferma, o svuota la ricerca |
+
+### Test da fare
+- [ ] **T443**: in Aspetto scorri fino alle tinte e cliccane alcune: la pagina resta ferma.
+- [ ] **T444**: cerca «cache», «zoom», «dark» e «cronologai»: compare l'impostazione giusta.
+- [ ] **T445**: solo tastiera: Ctrl+F, scrivi «sospendi», Invio, cambia il valore con le frecce.
+- [ ] **T446**: trascina «Sfocatura» e «Colore d'accento»: lo sfondo e i colori seguono mentre trascini.
+- [ ] **T447**: premi «Cancella…» sulla cronologia, aspetta dieci secondi: la domanda è ancora lì. Esc la annulla.
+- [ ] **T448**: salva un preset, cambia tema, poi «Usa»: torna l'aspetto salvato.
+- [ ] **T449**: stringi la finestra a circa 780 px e porta il testo al 130%: si legge tutto senza scorrere di lato.
+- [ ] **T450**: vai in Aggiornamenti e dati e premi «Controlla ora»: l'esito compare sulla stessa riga.
+- [ ] **T451**: collega o scollega un telefono, e apri il QR, dalla categoria Telefono.
+
+**Stato:**
+- Provato in VARCO con un profilo di prova: 105 controlli usati uno per uno senza salti né errori; preset, scorciatoie di ricerca, conferme, registro, importazione (solo la ricerca dei browser), ritorno alla pagina; contrasto di almeno 4,5:1 in tutte le categorie con tre temi per Scuro, Chiaro e OLED; 780 px e 500 px, testo al 130%.
+- Gli stati con errori sono stati provati con dati finti.
+- **Non provati:** telefono vero, Bitwarden ed estensioni installate, importazione da un browser, esporta e importa su file, avvio con Windows, aggiornamento da GitHub, lettori di schermo.
+
+---
+
 ## Beta 0.48.1 — Lo stesso command center anche fuori da VARCO
 
 Installer PC: `dist\VARCO Setup 0.48.1.exe`. Ultimo passo del progetto in `design/BRIEF-command-center-unico.md`.

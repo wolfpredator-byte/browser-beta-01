@@ -91,7 +91,7 @@ window.browserAPI.onState(next=>{state=next;render();});
 window.browserAPI.onUi(message=>{
  if(message?.type==='focusAddress'){closeFind(false);const a=$('address');a.focus();a.select();}
  else if(message?.type==='closeSuggestions')closeSuggestions();
- else if(message?.type==='openSettingsCategory')openSettingsCategory(message.id);
+ else if(message?.type==='openSettingsCategory')openSettingsCategory(message.id,message.row);
  else if(message?.type==='openExtensionAction'){
    const node=$('extensionActions').shadowRoot?.querySelector(`[id="${message.id}"]`);
    if(node?.activate)node.activate({type:'click'});

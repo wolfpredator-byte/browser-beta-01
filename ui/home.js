@@ -235,7 +235,7 @@
          if((state.builtinWidgets||[]).includes(type)&&!missing.includes(type))continue; // già nella Home
          addButton(row,'+ '+label,()=>act('homeWidgetAdd',{type}));
        }
-       adder.append(row,el('p',{className:'panel-hint',textContent:'Frecce: sposta · ×: togli. Il widget Pagina web si allarga e si allunga trascinando l’angolo in basso a destra. Animazioni: Impostazioni → Aspetto → Home.'}));
+       adder.append(row,el('p',{className:'panel-hint',textContent:'Frecce: sposta · ×: togli. Il widget Pagina web si allarga e si allunga trascinando l’angolo in basso a destra. Animazioni: Impostazioni → Finestra e Home.'}));
      }
      wanted.push(adder);
    }

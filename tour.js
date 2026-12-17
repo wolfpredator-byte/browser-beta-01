@@ -59,7 +59,7 @@ function runStep(st){
   const [kind,arg]=String(st.run||'').split(/:(.*)/s);
   if(kind==='click'){document.querySelector(arg)?.click();return;}         // il clic stesso completa il passo
   if(kind==='action'){act(arg);if(!st.event)complete();return;}            // palette e launcher: li completa il loro evento
-  if(kind==='settings'){act('openSettings').then(()=>setTimeout(()=>window.openSettingsCategory?.(arg),250));complete();return;}
+  if(kind==='settings'){act('openSettings').then(()=>setTimeout(()=>window.openSettingsCategory?.(...arg.split('/')),250));complete();return;}
   complete();
 }
 

@@ -124,11 +124,6 @@ function render(){
    home.classList.remove('home-enter');void home.offsetWidth;home.classList.add('home-enter');
    setTimeout(()=>home.classList.remove('home-enter'),800);
  }
- if(homeKey&&homeKey!==shownHome&&state.internalPage==='settings'){
-   const page=$('settingsPage');
-   page.classList.remove('settings-enter');void page.offsetWidth;page.classList.add('settings-enter');
-   setTimeout(()=>page.classList.remove('settings-enter'),600);
- }
  shownHome=homeKey;
  $('dashboard').hidden=!state.homeActive;
  // Beta 0.12: la scheda interna può essere la Home o le Impostazioni.
@@ -139,8 +134,7 @@ function render(){
  $('projectPage').hidden=!(state.homeActive&&onProject);
  if(state.homeActive&&onProject)window.ProjectPage?.render(state);else window.ProjectPage?.hide();
  $('settingsPage').hidden=!onSettings;
- $('settingsSheet').hidden=!onSettings;
- if(onSettings)renderSettings();else{renderedSettings=null;settingsUi.status='';pwUi.shown={};settingsView.category=null;}
+ if(onSettings)renderSettings();else leaveSettings();
  // Con più finestre dello stesso workspace: "Destiny Builder · 2".
  $('footerWorkspaceName').textContent=(state.activeWorkspace||'Personale')+(state.pane?' · '+(state.pane+1):'');
  renderLayoutInfo();

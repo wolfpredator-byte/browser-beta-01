@@ -6,7 +6,7 @@ const {THEMES,MAX_PRESETS,PRESET_KEYS,themeAssets,normalizePresets,normalizeWork
 
 test('aspetto: valori sbagliati tornano entro i limiti o al predefinito', ()=>{
   const a=normalizeAppearance({theme:'boh',accent:'rosso',glass:500,fontScale:10,radius:7.6,density:'enorme',
-    hidden:['showNotes','rm -rf','showNotes'],home:{jarvis:false},wallpaper:{kind:'image',file:'',blur:-3,brightness:300}});
+    hidden:['showNotes','rm -rf','showNotes'],home:{hero:false},wallpaper:{kind:'image',file:'',blur:-3,brightness:300}});
   assert.equal(a.theme,'varco');
   assert.equal(a.accent,'');
   assert.equal(a.glass,90);
@@ -14,7 +14,7 @@ test('aspetto: valori sbagliati tornano entro i limiti o al predefinito', ()=>{
   assert.equal(a.radius,8);
   assert.equal(a.density,'normale');
   assert.deepEqual(a.hidden,['showNotes']);
-  assert.equal(a.home.jarvis,false);
+  assert.equal(a.home.hero,false);
   assert.equal(a.home.search,true);
   assert.deepEqual(a.wallpaper,{kind:'default',file:'',gradient:'aurora',blur:0,brightness:100}); // immagine senza file → VARCO
   assert.deepEqual(normalizeAppearance(undefined),defaultAppearance());
@@ -93,13 +93,16 @@ test('link rapidi: solo http(s), titolo dal sito, al massimo 12', ()=>{
   assert.ok(links.every(l=>l.url.startsWith('http')));
 });
 
-test('Beta 0.29: sfondi generati, carattere, bagliore, grana, tema chiaro', ()=>{
+test('Beta 0.29: sfondi generati, carattere, grana, tema chiaro', ()=>{
   const r=require('../lib/appearance-rules.cjs');
-  const n=r.normalizeAppearance({font:'nessuno',mode:'boh',glow:400,grain:-3,wallpaper:{kind:'gradient',gradient:'zz'}});
-  assert.deepEqual([n.font,n.mode,n.glow,n.grain,n.wallpaper.kind,n.wallpaper.gradient],['segoe','scuro',100,0,'gradient','aurora']);
+  const n=r.normalizeAppearance({font:'nessuno',mode:'boh',grain:-3,wallpaper:{kind:'gradient',gradient:'zz'}});
+  assert.deepEqual([n.font,n.mode,n.grain,n.wallpaper.kind,n.wallpaper.gradient],['segoe','scuro',0,'gradient','aurora']);
   const dark=r.cssVariables({});
   assert.equal(dark['--v-ink-rgb'],'255,255,255');
-  assert.equal(dark['--v-glow'],'1.00');
+  // Beta 0.49: testo leggibile sopra l'accento, bianco o quasi nero.
+  assert.equal(r.cssVariables({accent:'#ffee00'})['--v-on-accent'],'#07070e');
+  assert.equal(r.cssVariables({accent:'#1a2a6c'})['--v-on-accent'],'#ffffff');
+  assert.ok(!('glow' in r.normalizeAppearance({glow:80}))); // il cursore «Bagliore» non c'è più
   const light=r.cssVariables({mode:'chiaro',font:'georgia',grain:50,wallpaper:{kind:'gradient',gradient:'mesh'}});
   assert.equal(light['--v-ink-rgb'],'20,20,40');
   assert.ok(parseInt(light['--v-bg'].slice(1,3),16)>230);          // sfondo chiaro

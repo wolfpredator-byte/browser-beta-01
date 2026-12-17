@@ -342,3 +342,13 @@ Brief: `design/BRIEF-command-center-unico.md`. Una sola variante: la forma è gi
 - **Scelta:** anteprima delle schede con l'ultima foto.
 
 Per aprirlo: doppio clic su `cc-unico-round-1/index.html`, oppure `node design/explore/serve.cjs`.
+
+## 2026-12-17 · Impostazioni da capo · Round 1 (impostazioni-round-1/) — per la 0.49
+Brief: `design/BRIEF-impostazioni.md`, con l'inventario della 0.48.1 e i difetti trovati. Una sola variante: struttura (indice e pagina) e aspetto (calmo, come F1) li ha già scelti l'utente.
+- **Dentro:** tutte le impostazioni di oggi, più JARVIS, gruppi di schede, permessi dei siti e link verso le app. Dati finti, ma temi e colori sono quelli veri (`lib/appearance-rules.cjs`).
+- **Da provare:** tema, accento e disposizione cambiano la finestra finta; ricerca e tastiera funzionano; in basso si scelgono la situazione (da sistemare, molti dati, appena installato, workspace con un suo preset) e la larghezza.
+- **Misurato:** contrasto nei 23 temi per i tre modi. Testo almeno 4,6:1, interruttori accesi almeno 3,4:1.
+- **Corretto provandola:** cliccando una tinta la pagina saltava in fondo; ora il controllo usato resta fermo.
+- **Scelta:** approvata. La 0.49.0 porta la pagina in VARCO, la 0.49.1 aggiunge permessi dei siti e link verso le app.
+
+Per aprirlo: doppio clic su `impostazioni-round-1/index.html`, oppure `node design/explore/serve.cjs`.

@@ -4,6 +4,7 @@
 // ── Cerca nella pagina (Ctrl+F) e zoom ─────────────────────────────────
 let findTab=null;
 function openFind(){
+ if(state.internalPage==='settings'){getSettingsPage().focusSearch();return;} // Beta 0.49: Ctrl+F cerca tra le impostazioni
  if(state.homeActive)return;
  findTab=state.activeTab;
  $('addressPill').hidden=true;$('findBar').hidden=false;

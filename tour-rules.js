@@ -3,7 +3,7 @@
  * Condiviso da processo principale (storage, comandi), cornice (tour.js) e test.
  *
  * Tre livelli: setup del primo avvio (~60 s), tour completo (8 passi, 3–5 min), suggerimenti contestuali.
- * «Non mostrare più» (never) spegne tutto finché non riapri tour o setup dalle Impostazioni → Guida.
+ * «Non mostrare più» (never) spegne tutto finché non riapri tour o setup dalle Impostazioni → Aggiornamenti e dati.
  */
 (function(root,factory){
   if(typeof module==='object'&&module.exports)module.exports=factory();
@@ -21,8 +21,8 @@
       {id:'s-theme',title:'Scegli un tema',text:'Lo cambi quando vuoi in Impostazioni → Aspetto.',themes:true},
       {id:'s-phone',title:'Collega il telefono',text:'Manda le schede dal telefono al PC e viceversa: inquadri un QR con l’app VARCO.',target:'#showSettings',action:'Apri Telefono',run:'settings:telefono'},
       {id:'s-jarvis',title:'Attiva JARVIS',text:'Il tuo assistente legge le pagine e salva nei progetti, solo se lo accendi tu.',target:'#showJarvis',action:'Apri JARVIS',run:'click:#showJarvis'},
-      {id:'s-import',title:'Porta i tuoi preferiti',text:'Da Chrome, Edge o Firefox, con la cronologia se vuoi.',target:'#showSettings',action:'Importa i preferiti',run:'settings:sistema'},
-      {id:'s-done',title:'Fatto',text:'Il tour completo e questo setup li ritrovi in Impostazioni → Guida.',action:'Inizia a navigare'},
+      {id:'s-import',title:'Porta i tuoi preferiti',text:'Da Chrome, Edge o Firefox, con la cronologia se vuoi.',target:'#showSettings',action:'Importa i preferiti',run:'settings:dati/import'},
+      {id:'s-done',title:'Fatto',text:'Il tour completo e questo setup li ritrovi in Impostazioni → Aggiornamenti e dati.',action:'Inizia a navigare'},
     ],
     tour:[
       {id:'t-welcome',title:'VARCO, il tuo spazio',text:'Web, progetti e strumenti nello stesso posto. Otto passi, uno alla volta.',action:'Avanti'},
@@ -32,7 +32,7 @@
       {id:'t-proj',title:'Progetti',text:'Collega una cartella e lancia il tuo lavoro da qui.',target:'#showProject',action:'Collega una cartella',run:'click:#showProject'},
       {id:'t-panels',title:'Pannelli',text:'WhatsApp, Discord o Spotify accanto al web.',target:'#addWebPanel',action:'Aggiungi un pannello',run:'click:#addWebPanel'},
       {id:'t-games',title:'Giochi',text:'VARCO riconosce i giochi e apre il companion.',target:'#showGames',action:'Apri Giochi',run:'click:#showGames'},
-      {id:'t-sec',title:'Sicurezza',text:'Usa l’incognito (Ctrl+Maiusc+N) e un password manager esterno.',target:'#showSettings',action:'Apri le Impostazioni',run:'settings:privacy'},
+      {id:'t-sec',title:'Sicurezza',text:'Usa l’incognito (Ctrl+Maiusc+N) e un password manager esterno.',target:'#showSettings',action:'Apri le Impostazioni',run:'settings:password'},
     ],
   };
   /** Suggerimenti della prima volta: compaiono una volta sola, quando usi la funzione. */
