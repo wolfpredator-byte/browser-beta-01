@@ -4,6 +4,34 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.54.0 — VARCO per Android: le password passano a Bitwarden
+
+APK: `dist\VARCO-Android-0.54.0.apk`, da installare **sopra** la 0.53 senza disinstallarla.
+Installer PC: `dist\VARCO Setup 0.54.0.exe`. Sul PC cambia solo il numero di versione.
+
+### Cosa cambia
+- **Come sul PC, le password le tiene Bitwarden.** VARCO non salva più password nuove. Dopo un accesso con una password nuova, una volta per sito, avvisa che le salva Bitwarden.
+- **Le password già salvate sul telefono restano in sola lettura**: si compilano e si copiano come prima, finché non le cancelli tu.
+- **Menu → Password**, in alto:
+  - «Installa Bitwarden» porta al Play Store; se l’app c’è già diventa «Apri Bitwarden».
+  - «Vault web» si apre in un altro browser e non in VARCO, così i cookie di Bitwarden non restano qui.
+- **Esporta per Bitwarden…**: dopo lo sblocco del telefono, Android ti chiede dove salvare il file CSV. È lo stesso formato del PC; nel Vault web lo importi da Strumenti → Importa dati → «Bitwarden (csv)». Il file contiene le password in chiaro: eliminalo dopo.
+- **Cancella da VARCO…** compare solo dopo l’esportazione e chiede conferma. Le password cancellate non si possono recuperare.
+
+### Test da fare
+- [ ] **T493**: Menu → Password → «Esporta per Bitwarden…», sblocca e salva il file (es. in Download).
+- [ ] **T494**: importa il file nel Vault web di Bitwarden (dal PC o dal telefono) e controlla che ci siano tutte, con sito, nome utente e password giusti.
+- [ ] **T495**: installa Bitwarden, accedi, e nelle sue impostazioni accendi la compilazione automatica. Su un sito in VARCO tocca il campo della password: Bitwarden si propone?
+- [ ] **T496**: solo quando T494 e T495 vanno bene: «Cancella da VARCO…» → «Cancella tutte». Poi elimina il file CSV.
+- [ ] **T497**: accedi a un sito nuovo: VARCO non propone di salvare la password e ricorda Bitwarden.
+
+**Stato:**
+- **Non provata su un telefono vero.** Provata sul PC con Robolectric: passano tutte le 14 prove. Fra queste: il file esportato è identico a quello del PC, virgole e virgolette comprese; senza esportazione «Cancella» non c’è; dopo la conferma non resta nessuna password; la data dell’esportazione resta dopo un riavvio; una password nuova non viene salvata.
+- **Non provati:** lo sblocco con l’impronta, la scelta del posto del file, l’importazione vera in Bitwarden, e soprattutto se la compilazione automatica di Bitwarden funziona dentro VARCO (la pagina web di VARCO usa il sistema di Android: dovrebbe, ma va visto, T495).
+- **Prima di T496 tieni il file CSV finché non hai controllato in Bitwarden**: è l’unica copia delle password salvate sul telefono dopo la 0.46.
+
+---
+
 ## Beta 0.53.0 — telefono e PC: Condividi, appunti, file, «Sul PC adesso», tema uguale
 
 APK: `dist\VARCO-Android-0.53.0.apk`, da installare **sopra** la versione che hai senza disinstallarla.
@@ -28,7 +56,7 @@ Installer PC: `dist\VARCO Setup 0.53.0.exe`. **Serve anche sul PC**: senza la 0.
 - [ ] **T492**: con il telefono fuori dalla Wi-Fi di casa prova a mandare una foto: dice che passa solo in casa; un link invece parte.
 
 **Stato:**
-- **Non provata su un telefono vero**, come la 0.51 e la 0.52. Provata sul PC con Robolectric (codice vero dell’app) collegato al codice vero del PC (`lib/link.cjs`) con Electron finto. Passano tutte le 13 prove, fra cui: un file di 3 pezzi dal telefono al PC e uno dal PC al telefono, identici byte per byte; il secondo file con lo stesso nome; testo nei due sensi; schede del PC senza incognito; tema che segue il PC anche dopo un riavvio; Condividi con link, testo, due file, PC spento e PC non collegato.
+- **Provata sul telefono il 18 dicembre 2026: funziona tutto.** Prima era stata provata sul PC con Robolectric (codice vero dell’app) collegato al codice vero del PC (`lib/link.cjs`) con Electron finto. Passano tutte le 13 prove, fra cui: un file di 3 pezzi dal telefono al PC e uno dal PC al telefono, identici byte per byte; il secondo file con lo stesso nome; testo nei due sensi; schede del PC senza incognito; tema che segue il PC anche dopo un riavvio; Condividi con link, testo, due file, PC spento e PC non collegato.
 - **Non provati:** il Condividi vero di Android (quali app mostrano «Manda al PC»), il salvataggio vero in `Download/VARCO` (MediaStore), file grandi su una Wi-Fi vera, il PC vero con i suoi avvisi.
 - **Limiti:** testo e file non passano da internet (sarebbero troppo grandi per ntfy). Ciò che il PC manda arriva quando VARCO è aperto sul telefono in casa. Se dal PC mandi un tema che il telefono non ha, il telefono prende solo la modalità.
 

@@ -118,6 +118,19 @@ class Vault(private val ctx: Context) {
 
     fun lock() { unlockedUntil = 0 }
 
+    /** Solo per le prove (Robolectric non ha il Keystore): password in memoria e già sbloccate. */
+    internal fun forTests(list: List<PwEntry>) { entries = list; unlockedUntil = Long.MAX_VALUE }
+
+    /** Beta 0.54: tutte le password tolte da VARCO (dopo l'esportazione per Bitwarden), compresi i siti «Mai». */
+    fun clearAll(): Int {
+        val n = live.size
+        entries = emptyList()
+        never.clear()
+        file.delete()
+        File(file.parentFile, "passwords.bin.tmp").delete()
+        return n
+    }
+
     private fun key(): SecretKey {
         val store = KeyStore.getInstance("AndroidKeyStore").apply { load(null) }
         (store.getKey(ALIAS, null) as? SecretKey)?.let { return it }

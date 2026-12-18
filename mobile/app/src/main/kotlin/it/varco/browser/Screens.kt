@@ -272,7 +272,7 @@ class Screens(private val m: MainActivity) {
             ui.group("Collegamento"),
             ui.item(R.drawable.ic_pc, state.link?.pcName ?: "Collega il PC", value = if (state.link == null) null else m.pcState()) { m.openScreen(if (state.link == null) Screen.PAIR else Screen.PC) },
             ui.group("Password"),
-            ui.item(R.drawable.ic_key, "Password salvate in VARCO", "Solo su questo telefono", if (saved > 0) "$saved" else "nessuna") { m.openPasswords() },
+            ui.item(R.drawable.ic_key, if (saved > 0) "Password salvate in VARCO" else "Password", if (saved > 0) "Da passare a Bitwarden" else "Con Bitwarden", if (saved > 0) "$saved" else null) { m.openPasswords() },
             ui.group("VARCO"),
             if (newer != null) ui.item(R.drawable.ic_downloads, "Scarica VARCO $newer", "Adesso hai la ${m.version}", strong = true) { m.downloadUpdate() }
             else ui.item(R.drawable.ic_downloads, if (m.checkingUpdate) "Controllo…" else "Cerca aggiornamenti", value = m.version) { m.checkUpdate(manual = true) },
@@ -413,10 +413,27 @@ class Screens(private val m: MainActivity) {
         }.toTypedArray())
     }
 
+    /**
+     * Beta 0.54: come sul PC, le password passano a Bitwarden. Quelle già salvate restano in sola lettura (si compilano
+     * e si copiano) finché non le esporti e cancelli; VARCO non ne salva di nuove.
+     */
     private fun passwords(): View {
         val items = m.vault.live.sortedWith(compareBy({ SyncRules.hostOf(it.origin) }, { it.username }))
-        val rows = mutableListOf<View>(ui.note(if (items.isEmpty()) "Nessuna password salvata. Dopo un accesso VARCO chiede se salvarla, solo su questo telefono."
-            else "Sono salvate solo su questo telefono, cifrate. Il PC usa Bitwarden e non le riceve."))
+        val s = state.settings
+        val rows = mutableListOf<View>()
+        val app = m.hasBitwarden()
+        rows += ui.group("Bitwarden")
+        rows += ui.item(R.drawable.ic_key, if (app) "Apri Bitwarden" else "Installa Bitwarden",
+            if (app) "Nelle sue impostazioni accendi la compilazione automatica: funziona anche in VARCO" else "Gratis, dal Play Store. Le password nuove le salva lui") { m.openBitwarden() }
+        rows += ui.item(R.drawable.ic_external, "Vault web", "Si apre in un altro browser, non in VARCO") { m.openOutside(WEB_VAULT) }
+        if (items.isNotEmpty()) {
+            rows += ui.group("Da passare a Bitwarden")
+            rows += ui.note(if (s.pwExportedAt == 0L) "VARCO non salva più password nuove. Queste ${items.size} restano solo qui, in sola lettura: esportale, importale in Bitwarden, poi cancellale da VARCO."
+                else "Esportate il ${day(s.pwExportedAt)}. Nel Vault web: Strumenti → Importa dati → «Bitwarden (csv)». Controlla che ci siano, elimina il file, poi cancellale da qui.")
+            rows += ui.item(R.drawable.ic_share, if (s.pwExportedAt == 0L) "Esporta per Bitwarden…" else "Esporta di nuovo…", "Un file CSV con le password in chiaro: scegli tu dove", strong = s.pwExportedAt == 0L) { m.exportPasswords() }
+            if (s.pwExportedAt > 0L) rows += ui.item(R.drawable.ic_trash, "Cancella da VARCO…", "Tutte, dopo averle importate") { m.deleteAllPasswords() }
+            rows += ui.group(if (items.size == 1) "Una password" else "${items.size} password")
+        } else rows += ui.note("In VARCO non ci sono password: le salva e le compila Bitwarden.")
         for (e in items) rows += ui.item(m.sheets.siteLead(e.origin, SyncRules.hostOf(e.origin)), SyncRules.hostOf(e.origin), e.user()) { m.sheets.password(e) }
         if (m.vault.never.isNotEmpty()) {
             rows += ui.divider()
@@ -425,5 +442,10 @@ class Screens(private val m: MainActivity) {
         return page("Password", *rows.toTypedArray())
     }
 
-    private companion object { const val CARD = 200 }
+    private fun day(at: Long): String = java.text.SimpleDateFormat("d MMMM yyyy", java.util.Locale.ITALIAN).format(java.util.Date(at))
+
+    private companion object {
+        const val CARD = 200
+        const val WEB_VAULT = "https://vault.bitwarden.com/"
+    }
 }

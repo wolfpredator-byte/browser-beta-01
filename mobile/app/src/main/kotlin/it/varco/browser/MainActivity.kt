@@ -1026,6 +1026,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
             fileCallback?.onReceiveValue(WebChromeClient.FileChooserParams.parseResult(resultCode, data))
             fileCallback = null
         }
+        if (requestCode == EXPORT_PW && resultCode == RESULT_OK) data?.data?.let { writePasswords(it) }
         if (requestCode == FILES_TO_PC && resultCode == RESULT_OK && data != null) {
             val uris = data.clipData?.let { c -> (0 until c.itemCount).map { c.getItemAt(it).uri } } ?: listOfNotNull(data.data)
             sendFilesToPc(uris)
@@ -1637,6 +1638,12 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         if (user.isEmpty() && before != null && before.first == origin && System.currentTimeMillis() - before.third < 10 * 60 * 1000) user = before.second
         val decision = SyncRules.decideSave(vault.live, vault.never, origin, user, password)
         if (decision != "new" && decision != "update") return
+        // Beta 0.54: le password nuove vanno in Bitwarden; VARCO non ne salva più (una volta per sito, un promemoria).
+        if (decision == "new") {
+            if (origin in bitwardenTold) return
+            bitwardenTold += origin
+            return say("Le password nuove le salva Bitwarden", R.drawable.ic_key, action = "Come" to { openPasswords() }, ms = 6000)
+        }
         val host = SyncRules.hostOf(origin)
         say(if (decision == "new") "Salvare la password per $host?" else "Aggiornare la password di $host?", R.drawable.ic_key,
             action = (if (decision == "new") "Salva" else "Aggiorna") to {
@@ -1648,10 +1655,71 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
             second = if (decision == "new") "Mai" to { vault.never += origin; vault.save(); say("Non chiederò più per $host") } else null, ms = 20000)
     }
 
-    /** Le password si vedono solo dopo lo sblocco del telefono. */
+    /** Le password si vedono solo dopo lo sblocco del telefono (se non ce ne sono, la pagina spiega Bitwarden e basta). */
     internal fun openPasswords() {
         closeSheet()
+        if (vault.live.isEmpty()) return openScreen(Screen.PASSWORDS)
         vault.unlock(this, "Le tue password salvate", { say(it) }) { openScreen(Screen.PASSWORDS) }
+    }
+
+    // ------------------------------------------------------------------ Bitwarden (Beta 0.54)
+
+    private val bitwardenTold = mutableSetOf<String>()
+
+    /** Esporta: sblocco, poi scegli tu dove salvare il file (Android chiede il posto). */
+    internal fun exportPasswords() {
+        if (vault.live.isEmpty()) return say("Non ci sono password da esportare")
+        vault.unlock(this, "Esporta le password per Bitwarden", { say(it) }) {
+            val pick = Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("text/csv")
+                .putExtra(Intent.EXTRA_TITLE, "VARCO password per Bitwarden.csv")
+            try { @Suppress("DEPRECATION") startActivityForResult(pick, EXPORT_PW) } catch (_: Exception) { say("Non trovo dove salvare il file") }
+        }
+    }
+
+    /** Scrive il CSV dove hai scelto. Solo qui, e solo dopo lo sblocco, le password escono in chiaro. */
+    internal fun writePasswords(uri: Uri) {
+        val list = vault.live
+        try {
+            contentResolver.openOutputStream(uri, "wt")?.use { it.write(SyncRules.bitwardenCsv(list).toByteArray(Charsets.UTF_8)) } ?: throw IllegalStateException()
+        } catch (_: Exception) { return say("Non riesco a scrivere il file", R.drawable.ic_warning) }
+        state.settings.pwExportedAt = System.currentTimeMillis()
+        scheduleSave()
+        refreshScreen()
+        say(if (list.size == 1) "Una password esportata. Importala in Bitwarden, poi elimina il file" else "${list.size} password esportate. Importale in Bitwarden, poi elimina il file", R.drawable.ic_check, ms = 9000)
+    }
+
+    /** Cancella tutte le password da VARCO: solo dopo l'esportazione, con conferma e un nuovo sblocco. */
+    internal fun deleteAllPasswords() {
+        val n = vault.live.size
+        if (state.settings.pwExportedAt == 0L) return say("Prima esportale per Bitwarden")
+        sheets.confirm(if (n == 1) "Cancellare la password da VARCO?" else "Cancellare tutte le $n password da VARCO?",
+            "Non si possono recuperare. Fallo solo dopo averle importate in Bitwarden e controllate.", "Cancella tutte") {
+            vault.unlock(this, "Cancella le password da VARCO", { say(it) }) {
+                val gone = vault.clearAll()
+                state.pwRev++
+                scheduleSave()
+                refreshScreen()
+                say(if (gone == 1) "Password cancellata da VARCO" else "$gone password cancellate da VARCO", R.drawable.ic_check)
+            }
+        }
+    }
+
+    private val bitwardenPackage = "com.x8bit.bitwarden"
+    internal fun hasBitwarden() = try { packageManager.getPackageInfo(bitwardenPackage, 0); true } catch (_: Exception) { false }
+
+    /** L'app di Bitwarden se c'è, altrimenti la sua pagina nel Play Store. */
+    internal fun openBitwarden() {
+        val open = packageManager.getLaunchIntentForPackage(bitwardenPackage)
+            ?: Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$bitwardenPackage"))
+        try { startActivity(open.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        catch (_: Exception) { openOutside("https://play.google.com/store/apps/details?id=$bitwardenPackage") }
+    }
+
+    /** Il Vault web si apre in un altro browser, come sul PC: così i suoi cookie non restano in VARCO. */
+    internal fun openOutside(url: String) {
+        val view = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)
+        val chooser = Intent.createChooser(view, "Apri con").putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(android.content.ComponentName(this, MainActivity::class.java)))
+        try { startActivity(chooser) } catch (_: Exception) { say("Non trovo un altro browser") }
     }
 
     // ------------------------------------------------------------------ aggiornamenti (Beta 0.51)
@@ -1698,6 +1766,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         private const val FILE_REQUEST = 42
         private const val PERM_REQUEST = 43
         private const val FILES_TO_PC = 44
+        private const val EXPORT_PW = 45
         /** Altezza della barra in basso (dp): i pulsanti da 48, i margini e la linea di caricamento. */
         private const val BAR = 60
     }

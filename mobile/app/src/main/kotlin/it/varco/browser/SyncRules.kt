@@ -66,6 +66,21 @@ object SyncRules {
         }
     } catch (_: Exception) { "" }
 
+    /** Beta 0.54: campo CSV tra virgolette se serve (come lib/bitwarden-rules.cjs). */
+    private fun csvField(v: String) = if (v.any { it == '"' || it == ',' || it == '\r' || it == '\n' }) "\"" + v.replace("\"", "\"\"") + "\"" else v
+
+    /**
+     * Beta 0.54: le password nel formato che Bitwarden importa («Bitwarden (csv)»), uguale a quello del PC.
+     * Il file le contiene in chiaro: va cancellato dopo l'importazione.
+     */
+    fun bitwardenCsv(entries: List<PwEntry>, folder: String = "VARCO"): String {
+        val head = "folder,favorite,type,name,notes,fields,reprompt,login_uri,login_username,login_password,login_totp"
+        val rows = entries.filter { !it.del && it.password.isNotEmpty() }.map { e ->
+            listOf(folder, "", "login", hostOf(e.origin).ifEmpty { e.origin }, "", "", "0", e.origin, e.username, e.password, "").joinToString(",") { csvField(it) }
+        }
+        return (listOf(head) + rows).joinToString("\r\n") + "\r\n"
+    }
+
     fun hostOf(origin: String): String = origin.substringAfter("://").removePrefix("www.")
 
     /** Dopo un accesso: new | update | same | never | skip. Come decideSave del PC. */

@@ -35,6 +35,8 @@ class Settings(
     var adblock: Boolean = true,
     /** Beta 0.53: tema e modalità seguono quelli del PC. */
     var followPc: Boolean = false,
+    /** Beta 0.54: quando hai esportato le password per Bitwarden (0 = mai): solo dopo si possono cancellare tutte. */
+    var pwExportedAt: Long = 0,
 )
 
 /**

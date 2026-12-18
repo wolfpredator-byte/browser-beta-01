@@ -73,6 +73,7 @@ class Store(ctx: Context) {
             s.settings.updateTold = it.optString("updateTold")
             s.settings.adblock = it.optBoolean("adblock", true)
             s.settings.followPc = it.optBoolean("followPc", false)
+            s.settings.pwExportedAt = it.optLong("pwExportedAt", 0)
         }
         o.optJSONArray("workspaces")?.let { a ->
             for (i in 0 until a.length()) {
@@ -135,7 +136,7 @@ class Store(ctx: Context) {
             .put("settings", JSONObject().put("theme", s.settings.theme).put("searchEngine", s.settings.searchEngine).put("desktopSite", s.settings.desktopSite)
                 .put("mode", s.settings.mode).put("bar", s.settings.bar).put("shrinkBar", s.settings.shrinkBar)
                 .put("updateChecked", s.settings.updateChecked).put("updateVersion", s.settings.updateVersion)
-                .put("updateUrl", s.settings.updateUrl).put("updateTold", s.settings.updateTold).put("adblock", s.settings.adblock).put("followPc", s.settings.followPc))
+                .put("updateUrl", s.settings.updateUrl).put("updateTold", s.settings.updateTold).put("adblock", s.settings.adblock).put("followPc", s.settings.followPc).put("pwExportedAt", s.settings.pwExportedAt))
             .put("workspaces", JSONArray().apply { s.workspaces.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("color", it.color)) } })
             .put("tabs", JSONArray().apply {
                 s.tabs.forEach { put(JSONObject().put("id", it.id).put("workspace", it.workspace).put("url", it.url).put("title", it.title).put("lastUsed", it.lastUsed)) }

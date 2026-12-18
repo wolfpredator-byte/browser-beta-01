@@ -15,6 +15,11 @@
     <uses-feature android:name="android.hardware.microphone" android:required="false" />
     <uses-feature android:name="android.hardware.location" android:required="false" />
 
+    <!-- Beta 0.54: per sapere se l'app di Bitwarden c'è già (e aprirla invece del Play Store). -->
+    <queries>
+        <package android:name="com.x8bit.bitwarden" />
+    </queries>
+
     <application
         android:allowBackup="true"
         android:fullBackupContent="@xml/backup_rules"
