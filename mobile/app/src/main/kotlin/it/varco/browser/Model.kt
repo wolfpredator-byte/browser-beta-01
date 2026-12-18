@@ -4,7 +4,12 @@ package it.varco.browser
  * Beta 0.30: schede e workspace del telefono. Solo dati e regole, niente WebView:
  * MainActivity li disegna e Store li salva.
  */
-data class Workspace(val id: String, var name: String, var color: Int)
+data class Workspace(val id: String, var name: String, var color: Int,
+    /** Beta 0.55: password del workspace (LockRules.hash; vuota = libero) e se si apre anche con l'impronta. */
+    var lock: String = "", var bio: Boolean = false) {
+    val incognito get() = id == BrowserState.INCOGNITO
+    val locked get() = lock.isNotEmpty()
+}
 
 data class Tab(
     val id: String,
@@ -131,6 +136,43 @@ class BrowserState {
     val workspaces = mutableListOf<Workspace>()
     val tabs = mutableListOf<Tab>()
     var activeWorkspace = ""
+    /** Beta 0.55: workspace con password aperti finché VARCO resta in primo piano. */
+    val unlocked = mutableSetOf<String>()
+    /** Beta 0.55: dove tornare chiudendo l'ultima scheda in incognito. */
+    var beforeIncognito = ""
+
+    fun isIncognito(ws: String = activeWorkspace) = ws == INCOGNITO
+    /** Chiuso: ha una password e non l'hai ancora scritta da quando VARCO è in primo piano. */
+    fun isLocked(ws: String) = workspace(ws)?.locked == true && ws !in unlocked
+    /** Il workspace normale (non incognito) in cui sei, o da cui sei entrato in incognito. */
+    fun normalWorkspace(): String = if (!isIncognito()) activeWorkspace
+        else workspace(beforeIncognito)?.takeIf { !isLocked(it.id) }?.id ?: workspaces.firstOrNull { !it.incognito && !isLocked(it.id) }?.id ?: workspaces.first { !it.incognito }.id
+    /** Beta 0.55: in incognito o in un workspace con password VARCO non ricorda pagine né schede chiuse. */
+    fun isPrivate(ws: String) = isIncognito(ws) || workspace(ws)?.locked == true
+    /** Le schede che si possono mostrare fuori dal loro workspace (ricerca, suggerimenti): mai quelle bloccate, l'incognito solo se ci sei. */
+    fun visibleTabs() = tabs.filter { !isLocked(it.workspace) && (!isIncognito(it.workspace) || isIncognito()) }
+
+    /** Beta 0.55: una scheda in incognito (e il workspace Incognito, se non c'è ancora). */
+    fun openIncognito(url: String = UrlRules.HOME, now: Long = System.currentTimeMillis()): Tab {
+        if (!isIncognito()) beforeIncognito = activeWorkspace
+        if (workspace(INCOGNITO) == null) workspaces += Workspace(INCOGNITO, "Incognito", INCOGNITO_COLOR)
+        val tab = Tab(newId("t"), INCOGNITO, url, lastUsed = now)
+        tabs += tab
+        select(tab, now)
+        return tab
+    }
+
+    /** Beta 0.55: chiude tutto l'incognito e torna al workspace di prima. Restituisce le schede chiuse. */
+    fun closeIncognito(): List<Tab> {
+        val gone = tabs.filter { it.workspace == INCOGNITO }
+        val back = normalWorkspace()
+        tabs.removeAll { it.workspace == INCOGNITO }
+        workspaces.removeAll { it.id == INCOGNITO }
+        activeTab.remove(INCOGNITO)
+        if (activeWorkspace == INCOGNITO) activeWorkspace = back
+        ensureValid()
+        return gone
+    }
     /** La scheda aperta in ogni workspace, così tornandoci la ritrovi. */
     val activeTab = mutableMapOf<String, String>()
     val settings = Settings()
@@ -145,7 +187,10 @@ class BrowserState {
 
     /** Al primo avvio (o con dati rovinati): un workspace "Personale" con la Home. */
     fun ensureValid(now: Long = System.currentTimeMillis()) {
-        if (workspaces.isEmpty()) workspaces += Workspace(newId("w"), "Personale", Themes.WORKSPACE_COLORS[0])
+        if (workspaces.none { !it.incognito }) workspaces.add(0, Workspace(newId("w"), "Personale", Themes.WORKSPACE_COLORS[0]))
+        // L'incognito c'è solo finché ha schede; sta sempre in fondo.
+        if (tabs.none { it.workspace == INCOGNITO }) workspaces.removeAll { it.incognito }
+        workspaces.firstOrNull { it.incognito }?.let { workspaces.remove(it); workspaces += it }
         tabs.removeAll { t -> workspaces.none { it.id == t.workspace } }
         if (workspace(activeWorkspace) == null) activeWorkspace = workspaces.first().id
         for (ws in workspaces) if (tabsOf(ws.id).isEmpty()) tabs += Tab(newId("t"), ws.id, lastUsed = now)
@@ -176,6 +221,8 @@ class BrowserState {
         val tab = tabs.firstOrNull { it.id == id } ?: return null
         val siblings = tabsOf(tab.workspace)
         val index = siblings.indexOf(tab)
+        // Beta 0.55: l'ultima in incognito chiude l'incognito e riporta dove eri.
+        if (tab.workspace == INCOGNITO && siblings.size == 1) { closeIncognito(); return current() }
         tabs.remove(tab)
         if (siblings.size == 1) {
             val home = Tab(newId("t"), tab.workspace, lastUsed = now)
@@ -218,18 +265,21 @@ class BrowserState {
         val used = workspaces.map { it.color }.toSet()
         val color = Themes.WORKSPACE_COLORS.firstOrNull { it !in used } ?: Themes.WORKSPACE_COLORS[workspaces.size % Themes.WORKSPACE_COLORS.size]
         val ws = Workspace(newId("w"), name.trim().ifEmpty { "Workspace ${workspaces.size + 1}" }.take(30), color)
-        workspaces += ws
+        val at = workspaces.indexOfFirst { it.incognito }
+        if (at >= 0) workspaces.add(at, ws) else workspaces += ws
         ensureValid()
         return ws
     }
 
     /** Elimina un workspace con le sue schede. L'ultimo non si può eliminare. */
     fun deleteWorkspace(id: String): Boolean {
-        if (workspaces.size <= 1 || workspace(id) == null) return false
+        if (id == INCOGNITO) { closeIncognito(); return true }
+        if (workspaces.count { !it.incognito } <= 1 || workspace(id) == null) return false
         workspaces.removeAll { it.id == id }
         tabs.removeAll { it.workspace == id }
         activeTab.remove(id)
-        if (activeWorkspace == id) activeWorkspace = workspaces.first().id
+        unlocked.remove(id)
+        if (activeWorkspace == id) activeWorkspace = workspaces.first { !it.incognito && !isLocked(it.id) }.id
         ensureValid()
         return true
     }
@@ -244,7 +294,20 @@ class BrowserState {
         ensureValid()
     }
 
+    /** Beta 0.55: si può mettere una password solo se resta almeno un workspace libero (VARCO deve pur aprirsi da qualche parte). */
+    fun canLock(id: String) = workspaces.any { it.id != id && !it.incognito && !it.locked }
+
+    /** All'avvio o tornando in primo piano: tutti i workspace con password si richiudono; se eri in uno, vai nel primo libero. */
+    fun relockAll(): Boolean {
+        unlocked.clear()
+        if (!isLocked(activeWorkspace)) return false
+        activeWorkspace = workspaces.firstOrNull { !it.incognito && !it.locked }?.id ?: return false
+        return true
+    }
+
     companion object {
+        const val INCOGNITO = "incognito"
+        val INCOGNITO_COLOR = 0xFF8A8F98.toInt()
         /** Quante pagine restano vive insieme. Le altre dormono: tengono indirizzo e cronologia, non memoria. */
         const val MAX_AWAKE = 4
 

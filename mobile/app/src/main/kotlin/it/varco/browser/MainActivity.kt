@@ -117,12 +117,16 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.setDecorFitsSystemWindows(false)
+        // Beta 0.55: ciò che i siti hanno lasciato in incognito l'ultima volta (anche se VARCO è stato chiuso a forza) si cancella.
+        Incognito.wipe()
         // Beta 0.53: stato, password e collegamento li condivide anche «Manda al PC» dal Condividi.
         Shared.init(this, this)
         state = Shared.state
         vault = Shared.vault
         link = Shared.link
         link.listener = this
+        if (state.tabs.none { state.isIncognito(it.workspace) }) state.closeIncognito()
+        state.relockAll()
         followedLook()?.let { (th, mode) -> state.settings.theme = th.id; state.settings.mode = mode }
         ui.use(Themes.byId(state.settings.theme), state.settings.mode)
         pages = Pages(this, state, this)
@@ -165,6 +169,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         resumed = true
         pages.resumeAll()
         if (staleWhilePaused) { staleWhilePaused = false; show() }
+        state.workspace(lockedAway)?.let { ws -> lockedAway = ""; say("«${ws.name}» si è richiuso", R.drawable.ic_lock, action = "Apri" to { goWorkspace(ws.id) }) }
         link.listener = this
         takeParked()
         link.startPolling()
@@ -172,6 +177,19 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         // Le liste degli annunci: appena caricate quelle salvate si vede se sono da rinnovare.
         handler.postDelayed({ if (resumed && ads.shouldUpdate()) ads.update { if (stack.lastOrNull() == Screen.SETTINGS) refreshScreen() } }, 3000)
     }
+
+    /** Beta 0.55: VARCO in secondo piano: i workspace con password si richiudono. Se eri dentro uno, al ritorno sei nel primo libero. */
+    override fun onStop() {
+        super.onStop()
+        if (state.unlocked.isEmpty()) return
+        val from = state.workspace()
+        if (state.relockAll()) {
+            staleWhilePaused = true
+            closeSheet(); closeScreens()
+            from?.let { lockedAway = it.id }
+        }
+    }
+    private var lockedAway = ""
 
     override fun onDestroy() {
         try { unregisterReceiver(downloadDone) } catch (_: Exception) { }
@@ -373,6 +391,8 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
     /** Mostra la scheda aperta: la Home oppure la sua pagina. */
     internal fun show() {
         val tab = state.current() ?: return
+        // Beta 0.55: l'anteprima nelle app recenti non mostra l'incognito né un workspace con password.
+        if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!state.isPrivate(tab.workspace))
         val isHome = tab.url == UrlRules.HOME
         updateWallpaper()
         if (pwChip != null && SyncRules.originOf(tab.url) != pwChipOrigin) hidePwChip()
@@ -447,7 +467,12 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         homeContent.removeAllViews()
         homeContent.setPadding(dp(20), 0, dp(20), 0)
         val ws = state.workspace() ?: return
-        homeContent.addView(ui.row(ui.dot(ws.color).apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(10) }, ui.line(ws.name)).apply {
+        val badge = when {
+            ws.incognito -> ui.icon(R.drawable.ic_incognito, 20)
+            ws.locked -> ui.icon(R.drawable.ic_lock, 18)
+            else -> ui.dot(ws.color)
+        }
+        homeContent.addView(ui.row(badge.apply { (layoutParams as LinearLayout.LayoutParams).marginEnd = dp(10) }, ui.line(ws.name)).apply {
             background = ui.pressable(0, 14f)
             setPadding(dp(10), 0, dp(14), 0)
             minimumHeight = dp(48)
@@ -464,6 +489,12 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         }.also { homeContent.addView(it) }
         date = ui.label().apply { setPadding(dp(2), dp(6), 0, 0) }.also { homeContent.addView(it) }
         writeClock()
+        // Beta 0.55: cosa fa e non fa l'incognito, detto chiaro.
+        if (ws.incognito) homeContent.addView(ui.label("Sei in incognito. VARCO non ricorda pagine, ricerche e schede; cookie e dati dei siti si cancellano quando chiudi l’ultima scheda in incognito. " +
+            (if (Incognito.separate) "I siti non vedono i cookie delle tue schede normali." else "Su questo telefono i cookie sono in comune con le schede normali: aggiorna Android System WebView dal Play Store per separarli.") +
+            " I download restano, e chi gestisce la rete può vedere i siti che apri.", 14f, c.muted).apply {
+            setLineSpacing(0f, 1.25f); setPadding(dp(2), dp(20), 0, dp(4))
+        })
 
         val marks = state.liveBookmarks.take(8)
         if (marks.isEmpty()) {
@@ -639,6 +670,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
     // ------------------------------------------------------------------ schede
 
     internal fun select(tab: Tab, direction: Int = 0) {
+        if (state.isLocked(tab.workspace)) return unlockThen(tab.workspace) { select(tab, direction) }
         state.current()?.let { pages.snapshot(it.id) }
         state.select(tab)
         show()
@@ -665,22 +697,31 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         val active = state.activeTab[tab.workspace]
         val alone = state.tabsOf(tab.workspace).size == 1
         // L'ultima scheda vuota non si chiude: al suo posto ne nascerebbe una uguale.
-        if (alone && tab.url == UrlRules.HOME) return refreshScreen()
+        if (alone && tab.url == UrlRules.HOME && !state.isIncognito(tab.workspace)) return refreshScreen()
+        // Beta 0.55: in incognito niente «Annulla» né schede chiuse; con l'ultima si cancella tutto.
+        if (state.isIncognito(tab.workspace)) {
+            pages.destroy(id)
+            state.closeTab(id)
+            if (state.workspace(BrowserState.INCOGNITO) == null) { wipeIncognito(); say("Incognito chiuso: pagine e cookie cancellati", R.drawable.ic_incognito) }
+            show(); refreshScreen(); scheduleSave()
+            return
+        }
         pages.stash(id)
         val next = state.closeTab(id)
-        HistoryRules.pushClosed(state.closed, tab, System.currentTimeMillis())
+        if (!state.isPrivate(tab.workspace)) HistoryRules.pushClosed(state.closed, tab, System.currentTimeMillis())
         undoable("Scheda chiusa", listOf(at to tab), next.takeIf { alone }, active)
     }
 
     /** Chiude tutte le schede del workspace, oppure tutte tranne keep. */
     internal fun closeAll(keep: Tab? = null) {
         val ws = keep?.workspace ?: state.activeWorkspace
+        if (state.isIncognito(ws) && keep == null) return closeIncognito()
         val active = state.activeTab[ws]
         val closed = state.closeAll(ws, keep?.id)
         if (closed.isEmpty()) return
         closed.forEach { pages.stash(it.second.id) }
         val now = System.currentTimeMillis()
-        closed.reversed().forEach { HistoryRules.pushClosed(state.closed, it.second, now) }
+        if (!state.isPrivate(ws)) closed.reversed().forEach { HistoryRules.pushClosed(state.closed, it.second, now) }
         undoable(if (closed.size == 1) "Scheda chiusa" else "${closed.size} schede chiuse", closed, if (keep == null) state.tabsOf(ws).singleOrNull() else null, active)
     }
 
@@ -748,7 +789,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
 
     override fun onPageChanged(tab: Tab) {
         if (tab.id == state.current()?.id) updateBar()
-        HistoryRules.setTitle(state.history, tab.url, tab.title)
+        if (!state.isPrivate(tab.workspace)) HistoryRules.setTitle(state.history, tab.url, tab.title)
         if (pwChip != null && (tab.id != state.current()?.id || SyncRules.originOf(tab.url) != pwChipOrigin)) hidePwChip()
         scheduleSave()
     }
@@ -762,6 +803,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
     override fun onNotice(text: String) = say(text)
 
     override fun onVisited(tab: Tab, url: String) {
+        if (state.isPrivate(tab.workspace)) return
         HistoryRules.add(state.history, url, tab.title, System.currentTimeMillis())
         scheduleSave()
     }
@@ -1072,7 +1114,8 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         state.current()?.let { pages.snapshot(it.id) }
         // Se la scheda aperta è una Home vuota la riuso, altrimenti scheda nuova.
         val cur = state.current()
-        if (cur != null && cur.url == UrlRules.HOME && pages.viewOf(cur.id) == null) pages.load(cur, url) else state.addTab(url)
+        // Beta 0.55: i link dalle altre app non finiscono in incognito.
+        if (cur != null && cur.url == UrlRules.HOME && pages.viewOf(cur.id) == null && !state.isIncognito()) pages.load(cur, url) else state.addTab(url, state.normalWorkspace())
         return true
     }
 
@@ -1462,7 +1505,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
     /** Schede dal PC: si aprono dietro (nel workspace in cui sei) e compare un avviso con "Apri". */
     override fun onIncoming(tabs: List<Link.Incoming>) {
         val created = tabs.map { inc ->
-            val t = state.addTab(LinkRules.withTime(inc.url, inc.time), select = false)
+            val t = state.addTab(LinkRules.withTime(inc.url, inc.time), state.normalWorkspace(), select = false)
             t.title = inc.title
             if (inc.scroll > 0.01 || inc.time >= 5) pages.restore[t.id] = inc.scroll to inc.time
             t
@@ -1660,6 +1703,96 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         closeSheet()
         if (vault.live.isEmpty()) return openScreen(Screen.PASSWORDS)
         vault.unlock(this, "Le tue password salvate", { say(it) }) { openScreen(Screen.PASSWORDS) }
+    }
+
+    // ------------------------------------------------------------------ incognito e workspace con password (Beta 0.55)
+
+    internal fun newIncognito(url: String = UrlRules.HOME) {
+        closeSheet(); closeScreens()
+        state.current()?.let { if (!state.isPrivate(it.workspace)) pages.snapshot(it.id) }
+        state.openIncognito(url)
+        show()
+        if (url == UrlRules.HOME) editAddress()
+    }
+
+    /** Chiude tutte le schede in incognito e cancella cookie e dati dei siti. */
+    internal fun closeIncognito() {
+        closeSheet()
+        state.closeIncognito().forEach { pages.destroy(it.id) }
+        wipeIncognito()
+        show(); refreshScreen(); scheduleSave()
+        say("Incognito chiuso: pagine e cookie cancellati", R.drawable.ic_incognito)
+    }
+
+    /** Il profilo si cancella solo quando nessuna pagina in incognito esiste più: le WebView si distruggono un attimo dopo. */
+    private fun wipeIncognito() { handler.postDelayed({ if (state.workspace(BrowserState.INCOGNITO) == null) Incognito.wipe() }, 500) }
+
+    /** Entra in un workspace (con la password, se ce l'ha). */
+    internal fun goWorkspace(id: String) {
+        if (state.isLocked(id)) return unlockThen(id) { goWorkspace(id) }
+        if (id == state.activeWorkspace) return
+        state.current()?.let { pages.snapshot(it.id) }
+        if (!state.isIncognito(id) && state.isIncognito()) state.beforeIncognito = id
+        if (state.isIncognito(id) && !state.isIncognito()) state.beforeIncognito = state.activeWorkspace
+        state.activeWorkspace = id
+        show()
+        if (stack.lastOrNull() == Screen.TABS) refreshScreen()
+        scheduleSave()
+    }
+
+    /** Fallimenti di fila e fino a quando aspettare, per workspace (solo in memoria). */
+    private val lockFails = mutableMapOf<String, Int>()
+    private val lockWait = mutableMapOf<String, Long>()
+
+    /** Chiede la password (o l'impronta) di un workspace, poi fa then. */
+    internal fun unlockThen(id: String, then: () -> Unit) {
+        val ws = state.workspace(id) ?: return
+        sheets.unlock(ws, { password ->
+            val wait = (lockWait[id] ?: 0) - System.currentTimeMillis()
+            when {
+                wait > 0 -> "Troppi tentativi: riprova fra ${(wait + 999) / 1000} s"
+                LockRules.check(password, ws.lock) -> { lockFails.remove(id); state.unlocked += id; closeSheet(); then(); null }
+                else -> {
+                    val n = (lockFails[id] ?: 0) + 1
+                    lockFails[id] = n
+                    val w = LockRules.waitAfter(n)
+                    if (w > 0) lockWait[id] = System.currentTimeMillis() + w
+                    if (w > 0) "Password sbagliata. Riprova fra ${w / 1000} s" else "Password sbagliata"
+                }
+            }
+        }, if (ws.bio && hasStrongBiometric()) ({ bioUnlock("Apri «${ws.name}»") { state.unlocked += id; closeSheet(); then() } }) else null)
+    }
+
+    internal fun hasStrongBiometric() = try {
+        getSystemService(android.hardware.biometrics.BiometricManager::class.java)?.canAuthenticate(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG) ==
+            android.hardware.biometrics.BiometricManager.BIOMETRIC_SUCCESS
+    } catch (_: Exception) { false }
+
+    /** Solo impronta o volto «forti»: il PIN del telefono non basta, se no chi lo conosce entrerebbe. */
+    private fun bioUnlock(title: String, ok: () -> Unit) {
+        val prompt = android.hardware.biometrics.BiometricPrompt.Builder(this).setTitle(title)
+            .setAllowedAuthenticators(android.hardware.biometrics.BiometricManager.Authenticators.BIOMETRIC_STRONG)
+            .setNegativeButton("Usa la password", mainExecutor) { _, _ -> }.build()
+        prompt.authenticate(android.os.CancellationSignal(), mainExecutor, object : android.hardware.biometrics.BiometricPrompt.AuthenticationCallback() {
+            override fun onAuthenticationSucceeded(result: android.hardware.biometrics.BiometricPrompt.AuthenticationResult) { ok() }
+        })
+    }
+
+    /** Mette, cambia o toglie la password di un workspace. */
+    internal fun setLock(ws: Workspace, password: String?, bio: Boolean) {
+        ws.lock = password?.let { LockRules.hash(it) } ?: ""
+        ws.bio = password != null && bio
+        if (password != null) state.unlocked += ws.id else state.unlocked -= ws.id
+        scheduleSave()
+        show(); refreshScreen()
+    }
+
+    /** Password dimenticata: il workspace si elimina con le sue schede (la password non si può recuperare). */
+    internal fun forgetLocked(ws: Workspace) {
+        state.tabsOf(ws.id).forEach { pages.destroy(it.id) }
+        state.deleteWorkspace(ws.id)
+        closeSheet(); show(); refreshScreen(); scheduleSave()
+        say("«${ws.name}» eliminato con le sue schede", R.drawable.ic_check)
     }
 
     // ------------------------------------------------------------------ Bitwarden (Beta 0.54)

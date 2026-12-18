@@ -112,6 +112,11 @@ class Sheets(private val m: MainActivity) {
             m.handler.postDelayed({ m.closeSheet(); m.reloadCurrent() }, 220)
         }
         if (rows.isNotEmpty()) rows += ui.divider()
+        // Beta 0.55: incognito.
+        if (state.isIncognito()) {
+            rows += ui.item(R.drawable.ic_incognito, "Altra scheda in incognito", onClick = then { m.newIncognito() })
+            rows += ui.item(R.drawable.ic_close, "Chiudi l’incognito", "Si cancellano pagine e cookie", onClick = then { m.closeIncognito() })
+        } else rows += ui.item(R.drawable.ic_incognito, "Scheda in incognito", onClick = then { m.newIncognito() })
         rows += ui.item(R.drawable.ic_bookmarks, "Preferiti", value = state.liveBookmarks.size.takeIf { it > 0 }?.toString()) { m.openScreen(Screen.BOOKMARKS) }
         rows += ui.item(R.drawable.ic_history, "Cronologia") { m.openScreen(Screen.HISTORY) }
         rows += ui.item(R.drawable.ic_downloads, "Download") { m.openScreen(Screen.DOWNLOADS) }
@@ -181,7 +186,7 @@ class Sheets(private val m: MainActivity) {
         val out = mutableListOf<Hit>()
         val bang = UrlRules.bangFor(q)
         if (bang != null) out += Hit(lead(R.drawable.ic_search), "Cerca su ${bang.label}: ${bang.query}", "!${bang.key}") { m.navigate(q) }
-        state.tabs.filter { it.url != UrlRules.HOME && it.id != state.current()?.id && (it.title.lowercase().contains(low) || it.url.lowercase().contains(low)) }
+        state.visibleTabs().filter { it.url != UrlRules.HOME && it.id != state.current()?.id && (it.title.lowercase().contains(low) || it.url.lowercase().contains(low)) }
             .take(2).forEach { t -> out += Hit(lead(R.drawable.ic_tabs), t.label(), "scheda aperta") { m.closeScreens(); m.select(t) } }
         state.liveBookmarks.filter { it.title.lowercase().contains(low) || it.url.lowercase().contains(low) }.take(2)
             .forEach { b -> out += Hit(lead(R.drawable.ic_bookmark), b.label(), UrlRules.displayHost(b.url)) { m.navigate(b.url) } }
@@ -255,9 +260,7 @@ class Sheets(private val m: MainActivity) {
             )))
         }
         content.addView(strip(state.workspaces.map { ws ->
-            ui.chip(ws.name, ws.color, selected = ws.id == state.activeWorkspace) {
-                if (ws.id != state.activeWorkspace) { state.activeWorkspace = ws.id; m.show(); panel() }
-            }.apply { setOnLongClickListener { workspace(ws); true } }
+            wsChip(ws) { if (ws.id != state.activeWorkspace) { m.goWorkspace(ws.id); if (state.activeWorkspace == ws.id) panel() } }
         } + ui.chip("", res = R.drawable.ic_plus) { workspace(null) }.apply { contentDescription = "Nuovo workspace" }))
         content.addView(ui.field(field, ui.iconButton(R.drawable.ic_tab_new, "Nuova scheda") { m.newTab() }, ui.iconButton(R.drawable.ic_settings, "Impostazioni") { m.openScreen(Screen.SETTINGS) }),
             ui.lp(ui.MATCH, ui.WRAP).apply { topMargin = dp(4) })
@@ -305,7 +308,7 @@ class Sheets(private val m: MainActivity) {
         if (webImage != null) {
             if (rows.isNotEmpty()) rows += ui.group("Immagine")
             rows += ui.item(R.drawable.ic_image, "Apri l’immagine dietro", onClick = then { m.openBehind(webImage) })
-            rows += ui.item(R.drawable.ic_downloads, "Scarica l’immagine", onClick = then { pages.download(webImage, mime = null) })
+            rows += ui.item(R.drawable.ic_downloads, "Scarica l’immagine", onClick = then { pages.download(webImage, mime = null, incognito = state.isIncognito()) })
             rows += ui.item(R.drawable.ic_copy, "Copia l’indirizzo dell’immagine", onClick = then { m.copyText("immagine", webImage, "Indirizzo copiato") })
         } else if (image != null && webLink == null) {
             rows += ui.note("Questa immagine è dentro la pagina e non ha un indirizzo: non si può aprire né scaricare da qui.")
@@ -403,7 +406,7 @@ class Sheets(private val m: MainActivity) {
         val pc = state.link
         if (pc != null && t.url != UrlRules.HOME)
             rows += ui.item(R.drawable.ic_pc, "Manda al PC", value = m.targetLabel(pc.lastTarget), strong = true, onClick = then { m.sendToPc(t, pc.lastTarget) })
-        for (ws in state.workspaces.filter { it.id != t.workspace }) rows += ui.item(dotLead(ws.color), "Sposta in ${ws.name}", onClick = then {
+        for (ws in state.workspaces.filter { it.id != t.workspace && !it.incognito && !state.isIncognito(t.workspace) }) rows += ui.item(dotLead(ws.color), "Sposta in ${ws.name}", onClick = then {
             state.moveTab(t.id, ws.id); m.show(); m.refreshScreen(); m.say("Spostata in ${ws.name}")
         })
         if (state.tabsOf(t.workspace).size > 1) rows += ui.item(R.drawable.ic_tabs, "Chiudi le altre", onClick = then { m.closeAll(keep = t) })
@@ -446,8 +449,98 @@ class Sheets(private val m: MainActivity) {
     /** Una domanda prima di ciò che non si può annullare. */
     fun confirm(title: String, text: String, yes: String, run: () -> Unit) = show(title, rows = listOf(ui.note(text), buttons(yes, danger = true, run = run)))
 
+    /**
+     * Beta 0.55: il chip di un workspace (schede, pannello unico). Chi ha una password mostra il lucchetto e non dice
+     * quante schede ha finché è chiuso; l'incognito ha la sua icona. Tenere premuto apre le opzioni.
+     */
+    fun wsChip(ws: Workspace, count: Int? = null, onClick: (View) -> Unit): View {
+        val closed = state.isLocked(ws.id)
+        val chip = when {
+            ws.incognito -> ui.chip(ws.name, res = R.drawable.ic_incognito, selected = ws.id == state.activeWorkspace, count = count, onClick = onClick)
+            ws.locked -> ui.chip(ws.name, res = R.drawable.ic_lock, selected = ws.id == state.activeWorkspace, count = if (closed) null else count, onClick = onClick)
+            else -> ui.chip(ws.name, ws.color, selected = ws.id == state.activeWorkspace, count = count, onClick = onClick)
+        }
+        chip.contentDescription = when {
+            ws.incognito -> "Incognito" + (count?.let { if (it == 1) ", una scheda" else ", $it schede" } ?: "")
+            closed -> "Workspace ${ws.name}, protetto da password"
+            else -> "Workspace ${ws.name}" + (count?.let { if (it == 1) ", una scheda" else ", $it schede" } ?: "")
+        }
+        chip.setOnLongClickListener {
+            when {
+                ws.incognito -> confirm("Chiudere l’incognito?", "Si chiudono tutte le schede in incognito e si cancellano cookie e dati dei siti.", "Chiudi") { m.closeIncognito() }
+                closed -> m.unlockThen(ws.id) { workspace(ws) }
+                else -> workspace(ws)
+            }
+            true
+        }
+        return chip
+    }
+
+    /** Beta 0.55: la password di un workspace chiuso (con l'impronta, se l'hai accesa). check dice l'errore, o null se è giusta. */
+    fun unlock(ws: Workspace, check: (String) -> String?, bio: (() -> Unit)?) {
+        val pw = secret("Password di «${ws.name}»")
+        val note = ui.label("", 13.5f, ui.c.bad).apply { setPadding(dp(14), dp(6), dp(14), 0); visibility = View.GONE }
+        val go = {
+            val error = check(pw.text.toString())
+            if (error != null) { note.text = error; note.visibility = View.VISIBLE; pw.setText("") }
+        }
+        pw.setOnEditorActionListener { _, _, _ -> go(); true }
+        val forgot = ui.label("Ho dimenticato la password", 14f, ui.c.muted).apply {
+            setPadding(dp(14), dp(14), dp(14), dp(14)); background = ui.pressable(0, 12f)
+            setOnClickListener {
+                val n = state.tabsOf(ws.id).count { it.url != UrlRules.HOME }
+                confirm("Eliminare «${ws.name}»?", "La password non si può recuperare: nemmeno VARCO la conosce. Si può solo eliminare il workspace" +
+                    (if (n == 0) "." else if (n == 1) " con la sua scheda." else " con le sue $n schede."), "Elimina") { m.forgetLocked(ws) }
+            }
+        }
+        val row = ui.row().apply {
+            setPadding(dp(4), dp(12), dp(4), dp(4))
+            if (bio != null) addView(ui.button("Impronta") { bio() })
+            addView(View(m), ui.lp(0, 1, 1f))
+            addView(ui.button("Annulla") { m.closeSheet() })
+            addView(ui.button("Apri", primary = true) { go() }, ui.lp(ui.WRAP, ui.WRAP).apply { marginStart = dp(8) })
+        }
+        show("«${ws.name}» è protetto", "Scrivi la password per aprirlo", rows = listOf(box(pw), note, row, forgot), focus = if (bio == null) pw else null)
+        if (bio != null) m.handler.post { bio() }
+    }
+
+    /** Beta 0.55: mettere, cambiare o togliere la password di un workspace. */
+    fun lockOptions(ws: Workspace) {
+        val had = ws.locked
+        val pw = secret(if (had) "Password nuova" else "Password")
+        val again = secret("Ripeti la password")
+        val note = ui.label("", 13.5f, ui.c.bad).apply { setPadding(dp(14), dp(6), dp(14), 0); visibility = View.GONE }
+        var bio = ws.bio
+        val canBio = m.hasStrongBiometric()
+        val rows = mutableListOf<View>(ui.note("Serve per aprirlo ogni volta che torni in VARCO. Le sue pagine non vanno nella cronologia né fra le schede chiuse. " +
+            "Se la dimentichi non si recupera: si può solo eliminare il workspace."), box(pw), box(again), note)
+        if (canBio) rows += ui.toggle(R.drawable.ic_lock, "Anche con l’impronta", "Impronta o volto, non il PIN", on = bio) { bio = it }
+        rows += ui.row().apply {
+            setPadding(dp(4), dp(12), dp(4), dp(4))
+            if (ws.locked) addView(ui.button("Togli la password", danger = true) { m.closeSheet(); m.setLock(ws, null, false); m.say("«${ws.name}» non ha più la password") })
+            addView(View(m), ui.lp(0, 1, 1f))
+            addView(ui.button("Annulla") { m.closeSheet() })
+            addView(ui.button(if (ws.locked) "Cambia" else "Proteggi", primary = true) {
+                val problem = LockRules.problem(pw.text.toString(), again.text.toString())
+                if (problem != null) { note.text = problem; note.visibility = View.VISIBLE; return@button }
+                m.closeSheet(); m.setLock(ws, pw.text.toString(), bio)
+                m.say(if (!had) "«${ws.name}» è protetto da password" else "Password cambiata", R.drawable.ic_lock)
+            }, ui.lp(ui.WRAP, ui.WRAP).apply { marginStart = dp(8) })
+        }
+        show(if (ws.locked) "Password di «${ws.name}»" else "Proteggi «${ws.name}»", rows = rows, focus = pw)
+    }
+
+    /** Un campo per una password: testo nascosto, niente suggerimenti della tastiera. */
+    private fun secret(hint: String) = ui.edit(hint).apply {
+        inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        typeface = android.graphics.Typeface.DEFAULT
+        importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO
+        imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_DONE
+    }
+
     /** Nuovo workspace (ws = null) o modifica: nome, colore, elimina. */
     fun workspace(ws: Workspace?) {
+        if (ws?.incognito == true) return confirm("Chiudere l’incognito?", "Si chiudono tutte le schede in incognito e si cancellano cookie e dati dei siti.", "Chiudi") { m.closeIncognito() }
         var color = ws?.color ?: Themes.WORKSPACE_COLORS.firstOrNull { c -> state.workspaces.none { it.color == c } } ?: Themes.WORKSPACE_COLORS[0]
         val name = ui.edit("Nome del workspace", ws?.name ?: "")
         val dots = ui.row()
@@ -466,13 +559,20 @@ class Sheets(private val m: MainActivity) {
         }
         drawDots()
         val again = { if (m.stack.lastOrNull() == Screen.TABS) m.refreshScreen() else if (state.settings.bar == "pannello" && m.stack.isEmpty()) panel() }
-        val delete = if (ws != null && state.workspaces.size > 1) ui.button("Elimina", danger = true) {
+        val delete = if (ws != null && state.workspaces.count { !it.incognito } > 1) ui.button("Elimina", danger = true) {
             val n = state.tabsOf(ws.id).count { it.url != UrlRules.HOME }
             val remove = { m.closeSheet(); state.deleteWorkspace(ws.id); m.show(); again() }
             if (n == 0) remove() else confirm("Eliminare ${ws.name}?", if (n == 1) "Si chiude anche la sua scheda." else "Si chiudono anche le sue $n schede.", "Elimina", remove)
         } else null
-        show(if (ws == null) "Nuovo workspace" else "Modifica workspace", rows = listOf(box(name),
-            HorizontalScrollView(m).apply { isHorizontalScrollBarEnabled = false; addView(dots); setPadding(0, dp(8), 0, 0) },
+        // Beta 0.55: la password, solo se resta almeno un workspace libero.
+        val lockRow = when {
+            ws == null -> null
+            ws.locked -> ui.item(R.drawable.ic_lock, "Password", "Protetto" + if (ws.bio) " · anche con l’impronta" else "") { lockOptions(ws) }
+            state.canLock(ws.id) -> ui.item(R.drawable.ic_lock, "Proteggi con una password", "Per aprirlo serve la password") { lockOptions(ws) }
+            else -> ui.item(R.drawable.ic_lock, "Proteggi con una password", "Serve almeno un altro workspace senza password")
+        }
+        show(if (ws == null) "Nuovo workspace" else "Modifica workspace", rows = listOfNotNull(box(name),
+            HorizontalScrollView(m).apply { isHorizontalScrollBarEnabled = false; addView(dots); setPadding(0, dp(8), 0, 0) }, lockRow,
             buttons(if (ws == null) "Crea" else "Salva", extra = delete) {
                 if (ws == null) {
                     val created = state.addWorkspace(name.text.toString())

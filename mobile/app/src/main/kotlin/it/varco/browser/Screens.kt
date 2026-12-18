@@ -67,13 +67,9 @@ class Screens(private val m: MainActivity) {
     private fun tabs(): View {
         val all = state.tabsOf()
         val chips = m.sheets.strip(state.workspaces.map { ws ->
-            val n = state.tabsOf(ws.id).size
-            ui.chip(ws.name, ws.color, selected = ws.id == state.activeWorkspace, count = n) {
+            m.sheets.wsChip(ws, state.tabsOf(ws.id).size) {
                 if (ws.id == state.activeWorkspace) m.sheets.workspace(ws)
-                else { state.activeWorkspace = ws.id; tabQuery = ""; m.show(); m.refreshScreen() }
-            }.apply {
-                contentDescription = "Workspace ${ws.name}, " + if (n == 1) "una scheda" else "$n schede"
-                setOnLongClickListener { m.sheets.workspace(ws); true }
+                else { tabQuery = ""; m.goWorkspace(ws.id) }
             }
         } + ui.chip("", res = R.drawable.ic_plus) { m.sheets.workspace(null) }.apply { contentDescription = "Nuovo workspace" })
             .apply { setPadding(dp(12), 0, dp(12), dp(6)); clipToPadding = false }
@@ -110,7 +106,7 @@ class Screens(private val m: MainActivity) {
         content.addView(scroll, ui.lp(ui.MATCH, 0, 1f))
         content.addView(ui.row().apply {
             setPadding(dp(14), dp(8), dp(14), dp(12))
-            addView(ui.button("Nuova scheda", primary = true) { m.newTab() }, ui.lp(0, ui.WRAP, 1f))
+            addView(ui.button(if (state.isIncognito()) "Nuova in incognito" else "Nuova scheda", primary = true) { if (state.isIncognito()) m.newIncognito() else m.newTab() }, ui.lp(0, ui.WRAP, 1f))
             if (all.any { it.url != UrlRules.HOME }) addView(ui.button("Chiudi tutte") { m.closeAll() }, ui.lp(ui.WRAP, ui.WRAP).apply { marginStart = dp(8) })
         })
         // Porta in vista la scheda aperta (se la pagina si sta solo ridisegnando, lo scorrimento di prima vince).

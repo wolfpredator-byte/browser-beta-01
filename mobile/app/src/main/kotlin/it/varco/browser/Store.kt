@@ -79,7 +79,9 @@ class Store(ctx: Context) {
             for (i in 0 until a.length()) {
                 val w = a.optJSONObject(i) ?: continue
                 val id = w.optString("id").ifEmpty { continue }
-                s.workspaces += Workspace(id, w.optString("name", "Workspace").take(30), w.optInt("color", Themes.WORKSPACE_COLORS[0]))
+                if (id == BrowserState.INCOGNITO) continue
+                s.workspaces += Workspace(id, w.optString("name", "Workspace").take(30), w.optInt("color", Themes.WORKSPACE_COLORS[0]),
+                    w.optString("lock").takeIf(LockRules::valid) ?: "", w.optBoolean("bio", false))
             }
         }
         o.optJSONArray("tabs")?.let { a ->
@@ -137,12 +139,14 @@ class Store(ctx: Context) {
                 .put("mode", s.settings.mode).put("bar", s.settings.bar).put("shrinkBar", s.settings.shrinkBar)
                 .put("updateChecked", s.settings.updateChecked).put("updateVersion", s.settings.updateVersion)
                 .put("updateUrl", s.settings.updateUrl).put("updateTold", s.settings.updateTold).put("adblock", s.settings.adblock).put("followPc", s.settings.followPc).put("pwExportedAt", s.settings.pwExportedAt))
-            .put("workspaces", JSONArray().apply { s.workspaces.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("color", it.color)) } })
+            // Beta 0.55: l'incognito non si scrive mai (né il workspace, né le schede, né dov'eri).
+            .put("workspaces", JSONArray().apply { s.workspaces.filter { !it.incognito }.forEach { put(JSONObject().put("id", it.id).put("name", it.name).put("color", it.color)
+                .apply { if (it.locked) put("lock", it.lock).put("bio", it.bio) }) } })
             .put("tabs", JSONArray().apply {
-                s.tabs.forEach { put(JSONObject().put("id", it.id).put("workspace", it.workspace).put("url", it.url).put("title", it.title).put("lastUsed", it.lastUsed)) }
+                s.tabs.filter { !s.isIncognito(it.workspace) }.forEach { put(JSONObject().put("id", it.id).put("workspace", it.workspace).put("url", it.url).put("title", it.title).put("lastUsed", it.lastUsed)) }
             })
-            .put("activeWorkspace", s.activeWorkspace)
-            .put("activeTab", JSONObject(s.activeTab as Map<*, *>))
+            .put("activeWorkspace", s.normalWorkspace())
+            .put("activeTab", JSONObject(s.activeTab.filterKeys { it != BrowserState.INCOGNITO } as Map<*, *>))
         val link = JSONObject()
             .put("link", s.link?.let { l ->
                 JSONObject().put("pcId", l.pcId).put("pcName", l.pcName).put("hosts", JSONArray(l.hosts)).put("port", l.port)
@@ -156,7 +160,7 @@ class Store(ctx: Context) {
                 .put("scroll", it.scroll).put("time", it.time).put("target", it.target)) } })
             .put("seenIncoming", JSONArray(s.seenIncoming))
             .put("bookmarks", SyncRules.bookmarksToJson(s.bookmarks)).put("bmRev", s.bmRev).put("pwRev", s.pwRev)
-            .put("closed", JSONArray().apply { s.closed.forEach { put(JSONObject().put("id", it.id).put("url", it.url).put("title", it.title).put("workspace", it.workspace).put("time", it.time)) } })
+            .put("closed", JSONArray().apply { s.closed.filter { !s.isIncognito(it.workspace) }.forEach { put(JSONObject().put("id", it.id).put("url", it.url).put("title", it.title).put("workspace", it.workspace).put("time", it.time)) } })
             .put("sitePerms", JSONObject().apply { s.sitePerms.forEach { (origin, kinds) -> put(origin, JSONObject(kinds as Map<*, *>)) } })
             .put("adOff", JSONArray(s.adOff.toList()))
             .put("downloads", JSONArray(s.downloads))

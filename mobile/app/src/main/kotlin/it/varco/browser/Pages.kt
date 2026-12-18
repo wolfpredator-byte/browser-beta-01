@@ -279,9 +279,12 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
     private fun create(tab: Tab): WebView {
         // I siti con un tema chiaro e uno scuro seguono la modalità di VARCO.
         val v = WebView(ContextThemeWrapper(activity, if (state.settings.mode == "chiaro") R.style.Theme_Varco_Light else R.style.Theme_Varco))
+        // Beta 0.55: in incognito un profilo a parte (cookie, cache, archivio dei siti), prima di ogni altra cosa.
+        val incognito = state.isIncognito(tab.workspace)
+        if (incognito) Incognito.attach(v)
         configure(v)
         v.setBackgroundColor(0xFFFFFFFF.toInt())
-        CookieManager.getInstance().setAcceptThirdPartyCookies(v, true)
+        (if (incognito) Incognito.cookies() else CookieManager.getInstance()).setAcceptThirdPartyCookies(v, true)
         v.addJavascriptInterface(PwBridge(tab, v), "VarcoPw")
         v.setOnScrollChangeListener { _, _, y, _, before -> listener.onPageScroll(tab, y, before) }
         v.setOnLongClickListener { awake[tab.id] === v && listener.onLongPress(tab, v) }
@@ -440,7 +443,7 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
             override fun onShowFileChooser(webView: WebView, filePathCallback: ValueCallback<Array<Uri>>, fileChooserParams: FileChooserParams) =
                 listener.onFileChooser(filePathCallback, fileChooserParams)
         }
-        v.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ -> download(url, userAgent, contentDisposition, mimeType) }
+        v.setDownloadListener { url, userAgent, contentDisposition, mimeType, _ -> download(url, userAgent, contentDisposition, mimeType, incognito = state.isIncognito(tab.workspace)) }
         return v
     }
 
@@ -453,7 +456,7 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
     }
 
     /** true se il download è partito. */
-    fun download(url: String, userAgent: String = defaultUa, disposition: String? = null, mime: String? = null, quiet: Boolean = false): Boolean {
+    fun download(url: String, userAgent: String = defaultUa, disposition: String? = null, mime: String? = null, quiet: Boolean = false, incognito: Boolean = false): Boolean {
         if (!UrlRules.isWebUrl(url)) {
             listener.onNotice("Questo file non si può scaricare")
             return false
@@ -466,7 +469,7 @@ class Pages(private val activity: Activity, private val state: BrowserState, pri
                 .setTitle(name)
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
                 .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, name)
-            CookieManager.getInstance().getCookie(url)?.let { req.addRequestHeader("Cookie", it) }
+            (if (incognito) Incognito.cookies() else CookieManager.getInstance()).getCookie(url)?.let { req.addRequestHeader("Cookie", it) }
             val id = (activity.getSystemService(Activity.DOWNLOAD_SERVICE) as DownloadManager).enqueue(req)
             listener.onDownload(id, name, quiet)
             true

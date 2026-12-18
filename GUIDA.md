@@ -4,6 +4,42 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.55.0 — VARCO per Android: incognito e workspace con password
+
+APK: `dist\VARCO-Android-0.55.0.apk`, da installare **sopra** la versione che hai senza disinstallarla.
+Installer PC: `dist\VARCO Setup 0.55.0.exe`. Sul PC cambia solo il numero di versione.
+
+### Cosa cambia
+- **Incognito** (Menu → «Scheda in incognito»):
+  - VARCO non ricorda pagine, ricerche, schede aperte o chiuse. Le schede in incognito non si salvano e non compaiono nei suggerimenti delle schede normali.
+  - Cookie, cache e dati dei siti stanno in un profilo a parte, cancellato quando chiudi l'ultima scheda in incognito (o «Chiudi l’incognito» dal menu) e a ogni avvio. Serve Android System WebView aggiornato; se è troppo vecchio, la Home in incognito lo dice.
+  - Nelle Schede l'incognito è un workspace con il suo cappello. Tenendolo premuto lo chiudi.
+  - I link aperti da altre app e le schede dal PC non finiscono in incognito.
+  - Nelle app recenti l'anteprima di VARCO resta vuota (Android 13 e più nuovi).
+- **Workspace con password:**
+  - Tieni premuto un workspace → «Proteggi con una password». Puoi anche aprirlo con l'impronta o il volto, mai col PIN del telefono.
+  - Quando VARCO va in secondo piano, il workspace si richiude. Se eri dentro, al ritorno sei nel primo libero e un avviso offre «Apri».
+  - Finché è chiuso le sue schede non si vedono: il chip ha il lucchetto, senza il numero delle schede. Le sue pagine non vanno nella cronologia né fra le schede chiuse.
+  - VARCO salva solo un'impronta della password, mai la password.
+  - Dopo 5 tentativi sbagliati si aspetta: 30 secondi, poi di più, fino a 5 minuti.
+  - Se dimentichi la password, si può solo eliminare il workspace con le sue schede.
+  - Deve restare almeno un workspace senza password.
+
+### Test da fare
+- [ ] **T498**: Menu → «Scheda in incognito», accedi a un sito (es. la posta). In una scheda normale lo stesso sito non è collegato.
+- [ ] **T499**: chiudi l'ultima scheda in incognito e riaprine una: il sito chiede di nuovo l'accesso. Le pagine non sono nella Cronologia.
+- [ ] **T500**: proteggi un workspace con una password, esci da VARCO e rientra: è chiuso e i suoi siti non compaiono scrivendo nella barra.
+- [ ] **T501**: accendi «Anche con l’impronta»: il workspace si apre con il dito.
+- [ ] **T502**: sbaglia la password 5 volte: devi aspettare.
+- [ ] **T503**: apri le app recenti mentre sei in incognito o in un workspace protetto: l'anteprima non mostra la pagina.
+
+**Stato:**
+- **Non provata sul telefono.** Provata sul PC con Robolectric: passano tutte le 15 prove. Fra queste: l'incognito non finisce in `state.json`, in cronologia né fra le schede chiuse, e con l'ultima scheda torni dove eri. Per la password: troppo corta, sbagliata, attesa dopo i tentativi, chiusura in secondo piano, riavvio (resta l'impronta, si riparte chiusi), password dimenticata.
+- **Non provati:** cookie davvero separati (Robolectric non ha il profilo della WebView: T498), l'impronta, l'anteprima nelle app recenti.
+- **Limiti:** gli indirizzi delle schede dei workspace protetti sono salvati nella cartella privata dell'app, non cifrati: la password ferma chi usa il telefono, non chi ne copia la memoria. I download in incognito restano in Download.
+
+---
+
 ## Beta 0.54.0 — VARCO per Android: le password passano a Bitwarden
 
 APK: `dist\VARCO-Android-0.54.0.apk`, da installare **sopra** la 0.53 senza disinstallarla.

@@ -10,8 +10,8 @@ android {
         applicationId = "it.varco.browser"
         minSdk = 30
         targetSdk = 36
-        versionCode = 54000
-        versionName = "0.54.0"
+        versionCode = 55000
+        versionName = "0.55.0"
     }
 
     buildTypes {
@@ -28,6 +28,8 @@ android {
 dependencies {
     // Beta 0.31: lettore di QR di Google Play Services (nessun permesso della fotocamera per l'app).
     implementation("com.google.android.gms:play-services-code-scanner:16.1.0")
+    // Beta 0.55: profili separati della WebView (cookie e dati a parte per le schede in incognito).
+    implementation("androidx.webkit:webkit:1.14.0")
     testImplementation("junit:junit:4.13.2")
     // org.json vero nei test (in android.jar c'è solo uno stub).
     testImplementation("org.json:json:20240303")
