@@ -34,8 +34,8 @@ Installer PC: `dist\VARCO Setup 0.55.0.exe`. Sul PC cambia solo il numero di ver
 - [ ] **T503**: apri le app recenti mentre sei in incognito o in un workspace protetto: l'anteprima non mostra la pagina.
 
 **Stato:**
-- **Non provata sul telefono.** Provata sul PC con Robolectric: passano tutte le 15 prove. Fra queste: l'incognito non finisce in `state.json`, in cronologia né fra le schede chiuse, e con l'ultima scheda torni dove eri. Per la password: troppo corta, sbagliata, attesa dopo i tentativi, chiusura in secondo piano, riavvio (resta l'impronta, si riparte chiusi), password dimenticata.
-- **Non provati:** cookie davvero separati (Robolectric non ha il profilo della WebView: T498), l'impronta, l'anteprima nelle app recenti.
+- Provata sul telefono il 18 dicembre 2026: funziona tutto. Prima, sul PC con Robolectric: passano tutte le 15 prove. Fra queste: l'incognito non finisce in `state.json`, in cronologia né fra le schede chiuse, e con l'ultima scheda torni dove eri. Per la password: troppo corta, sbagliata, attesa dopo i tentativi, chiusura in secondo piano, riavvio (resta l'impronta, si riparte chiusi), password dimenticata.
+- Sul telefono: cookie separati, impronta e anteprima nelle app recenti ok.
 - **Limiti:** gli indirizzi delle schede dei workspace protetti sono salvati nella cartella privata dell'app, non cifrati: la password ferma chi usa il telefono, non chi ne copia la memoria. I download in incognito restano in Download.
 
 ---
