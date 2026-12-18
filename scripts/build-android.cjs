@@ -22,6 +22,8 @@ const sdk=env.ANDROID_HOME||path.join(env.LOCALAPPDATA||'','Android','Sdk');
 const local=path.join(mobile,'local.properties');
 if(!fs.existsSync(local))fs.writeFileSync(local,`sdk.dir=${sdk.replace(/\\/g,'\\\\').replace(':','\\:')}\n`);
 
+// Beta 0.56: l'APK porta con sé il visualizzatore di file, con le sue librerie.
+execFileSync(process.execPath,[path.join(root,'scripts','vendor.cjs')],{cwd:root,stdio:'inherit'});
 const wrapper=path.join(mobile,process.platform==='win32'?'gradlew.bat':'gradlew');
 execFileSync(wrapper,['testDebugUnitTest','assembleDebug','--console=plain'],{cwd:mobile,env,stdio:'inherit',shell:process.platform==='win32'?true:false});
 

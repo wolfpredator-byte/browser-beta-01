@@ -7,6 +7,11 @@ const params=new URLSearchParams(location.search);
 const filePath=params.get('p')||'';
 const main=$('content');
 const TEXT_LIMIT=3*1024*1024;
+// Beta 0.56: la stessa pagina gira anche dentro VARCO per Android, che fa da «ponte» al posto di Electron.
+const bridge=window.varcoViewer;
+const HOST=(typeof bridge?.host==='function'&&bridge.host())||'desktop';
+document.documentElement.classList.add('host-'+HOST);
+const OTHER_APP=HOST==='android'?'«Apri con…» in alto lo apre in un’altra app.':'"Apri con il programma predefinito" lo apre nel suo programma.';
 
 const size=b=>b>=1073741824?(b/1073741824).toFixed(2)+' GB':b>=1048576?(b/1048576).toFixed(1)+' MB':b>=1024?(b/1024).toFixed(1)+' KB':b+' B';
 const loadScript=src=>new Promise((resolve,reject)=>{const s=document.createElement('script');s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error('Libreria non caricata: '+src));document.head.append(s);});
@@ -143,12 +148,27 @@ function showImage(info){
 function showMedia(info,tag){
   const stage=el('div','stage media'),media=el(tag);
   media.src=info.url;media.controls=true;media.autoplay=false;
-  media.onerror=()=>fail('Formato non supportato da Chromium: prova "Apri con il programma predefinito".');
+  media.onerror=()=>fail('Formato non supportato qui. '+OTHER_APP);
   stage.append(media);main.replaceChildren(stage);
 }
 function showPdf(info){
+  // Su Android la WebView non ha un lettore PDF: le pagine le disegna Android e arrivano come immagini.
+  if(info.pages)return showPdfPages(info);
   const frame=el('embed','pdf');frame.type='application/pdf';frame.src=info.url;
   main.replaceChildren(frame);main.classList.add('fill');
+}
+function showPdfPages(info){
+  const list=el('div','pdf-pages');
+  for(let i=0;i<info.pages;i++){
+    const page=el('div','pdf-page'),img=el('img');
+    const [w,h]=info.sizes?.[i]||[595,842];
+    page.style.aspectRatio=w+' / '+h;
+    img.loading='lazy';img.alt='Pagina '+(i+1);
+    img.src=`pdf?p=${encodeURIComponent(info.path)}&page=${i}&w=${Math.min(2400,Math.round(Math.min(innerWidth,900)*Math.min(devicePixelRatio,3)))}`;
+    page.append(img);list.append(page);
+  }
+  $('tools').append(el('span','badge',info.pages===1?'1 pagina':info.pages+' pagine'));
+  main.replaceChildren(list);
 }
 async function showFont(info){
   const family='varco-font-'+Date.now();
@@ -245,37 +265,9 @@ async function showZip(info){
 
 // ── Modelli 3D ──────────────────────────────────────────────────────────
 async function showModel(info){
-  const THREE=await import('three');
-  const {OrbitControls}=await import('three/addons/controls/OrbitControls.js');
-  const stage=el('div','model');main.replaceChildren(stage);main.classList.add('fill');
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-  renderer.setPixelRatio(devicePixelRatio);renderer.outputColorSpace=THREE.SRGBColorSpace;
-  stage.append(renderer.domElement);
-  const scene=new THREE.Scene();
-  const camera=new THREE.PerspectiveCamera(45,1,0.01,10000);
-  scene.add(new THREE.HemisphereLight(0xffffff,0x334466,2.2));
-  const sun=new THREE.DirectionalLight(0xffffff,2.5);sun.position.set(3,6,4);scene.add(sun);
-  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
-  let model;
-  try{
-    if(info.ext==='glb'||info.ext==='gltf'){const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');model=(await new GLTFLoader().loadAsync(info.url)).scene;}
-    else if(info.ext==='obj'){const {OBJLoader}=await import('three/addons/loaders/OBJLoader.js');model=await new OBJLoader().loadAsync(info.url);}
-    else{const {FBXLoader}=await import('three/addons/loaders/FBXLoader.js');model=await new FBXLoader().loadAsync(info.url);}
-  }catch(e){return fail('Modello non leggibile: '+(e.message||e)+(String(e).includes('DRACO')?' (compressione Draco non supportata)':''));}
-  scene.add(model);
-  // Centra il modello e porta la camera a una distanza che lo inquadra tutto.
-  const box=new THREE.Box3().setFromObject(model),sizeV=box.getSize(new THREE.Vector3()),center=box.getCenter(new THREE.Vector3());
-  model.position.sub(center);
-  const radius=Math.max(sizeV.x,sizeV.y,sizeV.z)||1;
-  camera.position.set(radius*1.1,radius*0.8,radius*1.4);camera.near=radius/1000;camera.far=radius*100;camera.updateProjectionMatrix();
-  const grid=new THREE.GridHelper(radius*2,20,0x6f5ff5,0x2a2850);grid.position.y=-sizeV.y/2;scene.add(grid);
-  let meshes=0,triangles=0;
-  model.traverse(o=>{if(o.isMesh){meshes++;const g=o.geometry;triangles+=g.index?g.index.count/3:(g.attributes.position?.count||0)/3;}});
-  $('tools').append(el('span','badge',`${meshes} mesh · ${Math.round(triangles).toLocaleString('it-IT')} triangoli`),
-    Object.assign(el('span','badge','Trascina per ruotare · rotella per lo zoom'),{}));
-  const resize=()=>{const w=stage.clientWidth,h=stage.clientHeight;renderer.setSize(w,h);camera.aspect=w/h;camera.updateProjectionMatrix();};
-  new ResizeObserver(resize).observe(stage);resize();
-  renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera);});
+  const mod=await import('./model.js');
+  window.varcoModel=await mod.showModel(info,{main,tools:$('tools'),fail,host:HOST,
+    saveImage:typeof bridge?.saveImage==='function'?(data,name)=>bridge.saveImage(data,name):null});
 }
 
 // ── File sconosciuti: le prime righe in esadecimale ─────────────────────
@@ -286,7 +278,7 @@ async function showBinary(info){
     const chunk=[...buf.slice(i,i+16)];
     lines.push(i.toString(16).padStart(8,'0')+'  '+chunk.map(b=>b.toString(16).padStart(2,'0')).join(' ').padEnd(48)+'  '+chunk.map(b=>b>31&&b<127?String.fromCharCode(b):'.').join(''));
   }
-  main.replaceChildren(el('div','message','Tipo di file senza anteprima: ecco i primi byte. "Apri con il programma predefinito" lo apre nel suo programma.'),
+  main.replaceChildren(el('div','message','Tipo di file senza anteprima: ecco i primi byte. '+OTHER_APP),
     Object.assign(el('pre','hex'),{textContent:lines.join('\n')}));
 }
 

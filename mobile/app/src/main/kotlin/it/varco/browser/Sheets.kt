@@ -120,6 +120,7 @@ class Sheets(private val m: MainActivity) {
         rows += ui.item(R.drawable.ic_bookmarks, "Preferiti", value = state.liveBookmarks.size.takeIf { it > 0 }?.toString()) { m.openScreen(Screen.BOOKMARKS) }
         rows += ui.item(R.drawable.ic_history, "Cronologia") { m.openScreen(Screen.HISTORY) }
         rows += ui.item(R.drawable.ic_downloads, "Download") { m.openScreen(Screen.DOWNLOADS) }
+        rows += ui.item(R.drawable.ic_file, "Apri un file…", onClick = then { m.pickFileToOpen() })
         if (state.link != null) rows += ui.item(R.drawable.ic_pc, "Il tuo PC", value = m.pcState()) { m.openScreen(Screen.PC) }
         rows += ui.item(R.drawable.ic_settings, "Impostazioni", value = m.newerVersion()?.let { "c’è la $it" }) { m.openScreen(Screen.SETTINGS) }
         show(tab.label(), if (onPage) UrlRules.displayHost(tab.url) else state.workspace()?.name, quickRow, rows)
@@ -388,7 +389,8 @@ class Sheets(private val m: MainActivity) {
 
     fun downloadOptions(d: DownloadInfo) {
         val rows = mutableListOf<View>()
-        if (d.done) rows += ui.item(R.drawable.ic_external, "Apri", onClick = then { m.openDownload(d) })
+        if (d.done) rows += ui.item(R.drawable.ic_file, "Apri", onClick = then { m.openDownload(d) })
+        if (d.done) rows += ui.item(R.drawable.ic_external, "Apri con un’altra app", onClick = then { m.openDownload(d, outside = true) })
         if (UrlRules.isWebUrl(d.url)) rows += ui.item(R.drawable.ic_copy, "Copia l’indirizzo", onClick = then { m.copyText("link", d.url, "Indirizzo copiato") })
         rows += ui.item(R.drawable.ic_close, "Togli dall’elenco", "Il file resta in Download", onClick = then { state.downloads.remove(d.id); m.scheduleSave(); m.refreshScreen() })
         rows += ui.item(R.drawable.ic_trash, if (d.running) "Annulla il download" else "Elimina il file", onClick = {

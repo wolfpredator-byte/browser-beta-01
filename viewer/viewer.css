@@ -1,6 +1,7 @@
 /* Visualizzatore di file VARCO: stessi colori del browser. */
 :root{--bg:#0b0b16;--panel:#13122a;--line:rgba(160,150,255,.16);--text:#e9e8f5;--muted:#9a97b8;--accent:#7c6cff;--accent2:#a99bff}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:13px/1.5 'Segoe UI Variable','Segoe UI',Arial,sans-serif}
 body{display:flex;flex-direction:column}
 .bar{display:flex;align-items:center;gap:14px;padding:10px 16px;border-bottom:1px solid var(--line);background:rgba(19,18,42,.9);flex:0 0 auto}
@@ -65,9 +66,63 @@ embed.pdf{display:block;width:100%;height:100%;border:0}
 .zip-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zip-size{color:var(--muted);flex:0 0 auto}
 .zip-preview{flex:1;overflow:auto;padding:12px}.zip-preview img{max-width:100%}
 .zip-text{margin:0;font:12px/1.5 Consolas,monospace;white-space:pre-wrap}
-/* Modelli 3D */
-.model{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 40%,#1c1a3e,#0b0b16 70%)}
-.model canvas{display:block}
+/* Modelli 3D (Beta 0.56: pannello Strumenti a destra; sul telefono sale dal basso) */
+.model-wrap{position:absolute;inset:0;display:flex}
+.model{position:relative;flex:1;min-width:0;background:#0e0d1f;overflow:hidden}
+.model.light{background:#e9e8f1}
+.model canvas{display:block;touch-action:none}
+.model.measuring canvas{cursor:crosshair}
+.model-loading{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--muted)}
+.model-overlay{position:absolute;inset:0;pointer-events:none;z-index:1}
+.model-label{position:absolute;left:0;top:0;padding:3px 8px;border-radius:6px;background:#13122a;color:var(--text);font-size:12px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.model-panel{display:none;width:280px;flex:0 0 auto;overflow:auto;border-left:1px solid var(--line);background:var(--panel);padding:4px 0 24px}
+.panel-open .model-panel{display:block}
+.mp-section{padding:12px 16px 14px;border-bottom:1px solid var(--line)}
+.mp-section:last-child{border-bottom:0}
+.mp-section h3{margin:0 0 9px;font-size:11.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+.mp-seg{display:flex;gap:2px;padding:2px;border-radius:9px;background:rgba(255,255,255,.05);margin-bottom:8px}
+.mp-seg button{flex:1;border:0;border-radius:7px;padding:5px 4px;background:transparent;font-size:12px;white-space:nowrap}
+.mp-seg button.on{background:var(--accent);color:#fff}
+.mp-row{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.mp-row .mp-seg{flex:1;margin:0}
+.mp-label{flex:0 0 auto;width:74px;font-size:12px;color:var(--muted)}
+.mp-toggle{display:flex;align-items:center;gap:8px;padding:4px 0;cursor:pointer;font-size:12.5px}
+.mp-toggle input,.mp-part input{accent-color:var(--accent);width:15px;height:15px;margin:0}
+.mp-range{width:100%;accent-color:var(--accent);margin:6px 0}
+.mp-select{flex:1;min-width:0;font:inherit;font-size:12.5px;color:var(--text);background:#1b1a38;border:1px solid var(--line);border-radius:8px;padding:5px 8px}
+.mp-section>.mp-select{width:100%;margin-bottom:8px}
+.mp-big{font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;margin:2px 0 10px}
+.mp-note{font-size:11.5px;color:var(--muted);margin:2px 0}
+.mp-note:empty{display:none}
+.mp-button{width:100%;margin:6px 0 4px}
+.mp-link{border:0;background:none;padding:4px 0;color:var(--accent2);font-size:12px}
+.mp-link:hover{background:none;text-decoration:underline}
+.mp-row .mp-link{flex:0 0 auto}
+.mp-sub{padding-top:4px}
+.mp-parts{max-height:260px;overflow:auto;margin:0 -8px}
+.mp-part{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:7px;cursor:pointer;font-size:12.5px}
+.mp-part:hover{background:rgba(255,255,255,.05)}
+.mp-part.on{background:rgba(124,108,255,.22)}
+.mp-part-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mp-part-n{color:var(--muted);font-size:11px;font-variant-numeric:tabular-nums}
+.mp-info{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:0;font-size:12.5px}
+.mp-info dt{color:var(--muted)}.mp-info dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+@media (max-width:759px){
+  .model-panel{position:absolute;left:0;right:0;bottom:0;width:auto;max-height:52%;border-left:0;border-top:1px solid var(--line);border-radius:16px 16px 0 0;z-index:2}
+}
+/* PDF disegnati da Android, una pagina sotto l'altra */
+.pdf-pages{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px}
+.pdf-page{width:min(100%,900px);background:#fff}
+.pdf-page img{display:block;width:100%;height:100%}
+/* Dentro VARCO per Android: nome e pulsanti stanno nella barra dell'app */
+.host-android .bar{padding:6px 10px;min-height:0}
+.host-android .bar .file,.host-android #openExternal,.host-android #showFolder{display:none}
+.host-android .bar:has(#tools:empty){display:none}
+.host-android .markdown,.host-android .paper{padding:18px 16px 40px}
+.host-android .paper{margin:12px 8px}
+.host-android .deck{grid-template-columns:1fr;padding:12px}
+.host-android .zip{flex-direction:column}.host-android .zip-list{width:auto;max-height:45%;border-right:0;border-bottom:1px solid var(--line)}
+.host-android .stage img,.host-android .stage video{max-height:calc(100vh - 60px)}
 /* Font, esadecimale */
 .font-preview{padding:24px 30px}.font-preview p{margin:0 0 12px;line-height:1.25}
 .hex{margin:0 18px 18px;font:12px/1.5 Consolas,monospace;color:#cfcde6}

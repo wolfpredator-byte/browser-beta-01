@@ -944,10 +944,12 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         }
     }
 
-    internal fun openDownload(d: DownloadInfo) {
+    /** Beta 0.56: un file scaricato si apre nel visualizzatore di VARCO; outside = in un'altra app, come prima. */
+    internal fun openDownload(d: DownloadInfo, outside: Boolean = false) {
         val uri = try { downloadManager.getUriForDownloadedFile(d.id) } catch (_: Exception) { null }
             ?: return say("Il file non c’è più", R.drawable.ic_warning)
         val mime = downloadManager.getMimeTypeForDownloadedFile(d.id) ?: "*/*"
+        if (!outside) return ViewerActivity.open(this, uri, mime, d.title)
         try {
             startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
         } catch (_: Exception) { say("Nessuna app apre questo file") }
@@ -1069,6 +1071,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
             fileCallback = null
         }
         if (requestCode == EXPORT_PW && resultCode == RESULT_OK) data?.data?.let { writePasswords(it) }
+        if (requestCode == OPEN_FILE && resultCode == RESULT_OK) data?.data?.let { ViewerActivity.open(this, it, data.type) }
         if (requestCode == FILES_TO_PC && resultCode == RESULT_OK && data != null) {
             val uris = data.clipData?.let { c -> (0 until c.itemCount).map { c.getItemAt(it).uri } } ?: listOfNotNull(data.data)
             sendFilesToPc(uris)
@@ -1568,6 +1571,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
     }
 
     private fun openUri(uri: Uri, mime: String?) {
+        if (uri.scheme == "content" || uri.scheme == "file") return ViewerActivity.open(this, uri, mime)
         try { startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, mime ?: "*/*").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)) }
         catch (_: Exception) { say("Nessuna app apre questo file") }
     }
@@ -1703,6 +1707,13 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         closeSheet()
         if (vault.live.isEmpty()) return openScreen(Screen.PASSWORDS)
         vault.unlock(this, "Le tue password salvate", { say(it) }) { openScreen(Screen.PASSWORDS) }
+    }
+
+    /** Beta 0.56: «Apri un file…»: qualunque file del telefono, nel visualizzatore. */
+    internal fun pickFileToOpen() {
+        closeSheet()
+        val pick = Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*")
+        try { @Suppress("DEPRECATION") startActivityForResult(pick, OPEN_FILE) } catch (_: Exception) { say("Non trovo i file del telefono") }
     }
 
     // ------------------------------------------------------------------ incognito e workspace con password (Beta 0.55)
@@ -1900,6 +1911,7 @@ class MainActivity : Activity(), Pages.Listener, Link.Listener {
         private const val PERM_REQUEST = 43
         private const val FILES_TO_PC = 44
         private const val EXPORT_PW = 45
+        private const val OPEN_FILE = 46
         /** Altezza della barra in basso (dp): i pulsanti da 48, i margini e la linea di caricamento. */
         private const val BAR = 60
     }

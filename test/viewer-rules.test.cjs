@@ -8,6 +8,9 @@ test('tipo di file per estensione (anche file senza estensione come Dockerfile)'
   assert.equal(r.kindOf('dati.CSV'),'csv');
   assert.equal(r.kindOf('logo.SVG'),'image');
   assert.equal(r.kindOf('clip.mp4'),'video');
+  // Beta 0.56: più formati 3D (stampa 3D, scansioni, Collada).
+  for(const m of ['pezzo.stl','scan.PLY','stampa.3mf','scena.dae'])assert.equal(r.kindOf(m),'model');
+  assert.equal(r.contentTypeOf('pezzo.stl'),'model/stl');
   assert.equal(r.kindOf('report.pdf'),'pdf');
   assert.equal(r.kindOf('note.docx'),'docx');
   assert.equal(r.kindOf('build.xlsx'),'sheet');

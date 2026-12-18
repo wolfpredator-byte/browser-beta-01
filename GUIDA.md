@@ -4,6 +4,60 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.56.0 — File di ogni tipo sul telefono, visore 3D con più strumenti
+
+APK: `dist\VARCO-Android-0.56.0.apk`, da installare **sopra** la versione che hai senza disinstallarla.
+Installer PC: `dist\VARCO Setup 0.56.0.exe`.
+
+### Cosa cambia
+- **Sul telefono VARCO apre i file**, con lo stesso visualizzatore del PC messo dentro l'app. Apre:
+  - PDF e immagini;
+  - video e audio;
+  - documenti Word, fogli Excel, presentazioni PowerPoint;
+  - Markdown, CSV e JSON, codice e testo;
+  - archivi ZIP, font e modelli 3D.
+
+  Per i PDF le pagine le disegna Android, perché il browser del telefono non ha un lettore PDF. Gli altri tipi mostrano i primi byte.
+- **Da dove si aprono:**
+  - Menu → «Apri un file…», per qualunque file del telefono;
+  - i download, toccandoli o con «Apri» dopo che sono arrivati;
+  - i file mandati dal PC;
+  - «Apri con» di ogni app, dove adesso compare VARCO.
+- **Nella barra del visualizzatore:** Condividi e «Apri con un'altra app». Nei Download, tenendo premuto, resta «Apri con un'altra app». Nessun file lascia il telefono: la pagina arriva da dentro l'app.
+- **Visore 3D, sul PC e sul telefono.** Prima si poteva solo ruotare; adesso c'è il pannello «Strumenti». Sul telefono sale dal basso.
+  - **Vista:** 3D, fronte, lato, sopra, «Gira da solo». «Inquadra» rimette la vista di partenza.
+  - **Aspetto:** materiali, argilla, fil di ferro, raggi X. Luce Studio, Sole o Morbida; sfondo scuro o chiaro; griglia e assi.
+  - **Misure:** l'ingombro (larghezza × altezza × profondità) nell'unità del file. glTF in metri e STL in millimetri si sanno già; per gli altri si sceglie. Si può misurare fra due punti cliccati sul modello.
+  - **Sezione:** taglia il modello lungo X, Y o Z per guardare dentro.
+  - **Esploso:** allontana le parti dal centro.
+  - **Parti:** elenco con mostra/nascondi, «Mostra solo questa». Clic su una parte nel modello per sceglierla.
+  - **Animazioni:** riproduci e pausa, scegli l'animazione, velocità, barra del tempo (glTF, FBX, Collada).
+  - **Informazioni e foto:** triangoli, vertici, materiali, texture, ossa. «Foto» salva un PNG di quello che vedi (sul telefono in Download/VARCO).
+  - **Formati nuovi:** STL, PLY, 3MF, Collada (.dae). Gli OBJ prendono i colori dal .mtl accanto.
+- **Corretto sul PC:** i glTF con i dati dentro il file, e le texture di alcuni GLB, non si aprivano.
+
+### Test da fare
+- [ ] **T504** (telefono): Menu → «Apri un file…», scegli un PDF di più pagine: si vede, e allargando con due dita si ingrandisce.
+- [ ] **T505** (telefono): da un'altra app (es. Gmail o File), «Apri con» → VARCO su una foto, un documento Word e un video. Il video si sposta avanti e indietro.
+- [ ] **T506** (telefono): scarica un file da un sito, poi «Apri» nell'avviso: si apre in VARCO.
+- [ ] **T507** (PC): apri un modello 3D (glb, fbx, obj o stl) e prova Strumenti: viste, argilla, sezione, esploso, parti, misura fra due punti, Foto.
+- [ ] **T508** (telefono): lo stesso modello sul telefono: si ruota col dito, il pannello sale dal basso, «Foto» salva in Download/VARCO.
+
+**Stato:**
+- **Non provata sul telefono.**
+- Prove fatte sul PC:
+  - Android: passano le 16 prove sulle schermate dell'app. Quella nuova controlla la barra del visualizzatore, che la pagina riceva solo il file scelto (anche a pezzi, per i video) e che la foto finisca in Download/VARCO. Le regole dei tipi di file sono le stesse del PC.
+  - PC: passano le 308 prove.
+  - Visualizzatore: provato in un browser con modelli di prova (OBJ con .mtl, STL in millimetri, glTF con animazione), anche in formato telefono.
+- **Non provati:**
+  - PDF veri disegnati da Android: nelle prove le pagine erano immagini finte;
+  - video sul telefono;
+  - «Apri con» dalle altre app;
+  - VARCO vero sul PC (il visualizzatore è stato provato fuori da VARCO).
+- **Limiti:** sul telefono un file aperto da un'altra app arriva da solo. Un glTF con il suo .bin a parte, o un OBJ col suo .mtl, non trovano i file vicini: i GLB sì.
+
+---
+
 ## Beta 0.55.0 — VARCO per Android: incognito e workspace con password
 
 APK: `dist\VARCO-Android-0.55.0.apk`, da installare **sopra** la versione che hai senza disinstallarla.

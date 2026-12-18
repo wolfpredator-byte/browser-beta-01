@@ -10,8 +10,8 @@ android {
         applicationId = "it.varco.browser"
         minSdk = 30
         targetSdk = 36
-        versionCode = 55000
-        versionName = "0.55.0"
+        versionCode = 56000
+        versionName = "0.56.0"
     }
 
     buildTypes {
@@ -41,6 +41,8 @@ dependencies {
  */
 abstract class CopyVarcoAssets : DefaultTask() {
     @get:InputDirectory abstract val source: DirectoryProperty
+    /** Beta 0.56: il visualizzatore di file del PC (viewer/, con le librerie di npm run vendor). */
+    @get:InputDirectory abstract val viewer: DirectoryProperty
     @get:OutputDirectory abstract val output: DirectoryProperty
 
     @TaskAction
@@ -57,11 +59,18 @@ abstract class CopyVarcoAssets : DefaultTask() {
                 if (f.exists()) f.copyTo(File(out, "${dir.name}/$name"))
             }
         }
+        val view = viewer.get().asFile
+        if (!File(view, "vendor/three/three.module.js").exists()) throw GradleException("Mancano le librerie del visualizzatore: esegui npm run vendor")
+        view.walkTopDown().filter { it.isFile }.forEach { f ->
+            val rel = f.relativeTo(view).invariantSeparatorsPath
+            if (!rel.startsWith("vendor/frame/")) f.copyTo(File(out, "viewer/$rel"))
+        }
     }
 }
 
 val copyVarcoAssets = tasks.register<CopyVarcoAssets>("copyVarcoAssets") {
     source.set(rootProject.layout.projectDirectory.dir("../assets"))
+    viewer.set(rootProject.layout.projectDirectory.dir("../viewer"))
 }
 
 androidComponents {

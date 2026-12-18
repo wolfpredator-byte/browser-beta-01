@@ -59,6 +59,20 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <!-- Beta 0.56: il visualizzatore di file (lo stesso del PC). Compare in «Apri con» di ogni file. -->
+        <activity
+            android:name=".ViewerActivity"
+            android:exported="true"
+            android:label="VARCO"
+            android:theme="@style/Theme.Varco"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|uiMode|density">
+            <intent-filter android:label="Apri in VARCO">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="*/*" />
+            </intent-filter>
+        </activity>
         <!-- Beta 0.53: «Manda al PC» nel Condividi di qualunque app (link, testo, foto e file). -->
         <activity
             android:name=".ShareActivity"
