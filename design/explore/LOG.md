@@ -365,3 +365,23 @@ Brief: `design/BRIEF-android.md`, con l'inventario della 0.33 e i difetti trovat
 - **Scelta dell'utente:** A come struttura, C come opzione nelle Impostazioni. Il resto va bene così. Nell'app dalla 0.51.0.
 
 Per aprirlo: doppio clic su `android-round-1/index.html`, oppure `node design/explore/serve.cjs`.
+
+## 2026-12-19 · Home da capo · Round 1 (home-round-1/)
+Brief: `design/BRIEF-home.md`, con l'inventario della 0.56.0 vista in una copia di VARCO e i difetti trovati.
+- **A · Riprendi:** la Home del workspace: ricerca, fast link, schede da riprendere, a destra progetto, note e sessioni; in fondo «Anche in VARCO» con lo stato di telefono, download, JARVIS, giochi, F1 e launcher.
+- **B · Calma:** ricerca grande, fast link, tre schede da riprendere, una riga di tasti.
+- **C · Plancia:** zone fisse (Web, Lavoro, Telefono e file, JARVIS e giochi) e i workspace come schede.
+- **Situazioni:** appena installato, uso quotidiano, molti dati, workspace con un progetto; finestra larga, 1100, 780, vista divisa; compatta (F11); con o senza widget. Temi e colori veri (`lib/appearance-rules.cjs`), dati finti.
+- **Tastiera:** scrivendo sulla Home si finisce nella ricerca, Alt+1…9 apre un fast link, F1 il command center, F11 la compatta.
+- **Misurato:** testo secondario almeno 4,78:1 nei 23 temi per i tre modi. L'accento come testo non regge nel chiaro: i link sono testo sottolineato.
+
+Per aprirlo: doppio clic su `home-round-1/index.html`, oppure `node design/explore/serve.cjs`.
+
+- **Scelta dell'utente (round 1):** A, ma senza perdere logo, nome e motto; poter scegliere quanti elementi mostrare; la personalizzazione di oggi va potenziata, non tolta.
+
+## 2026-12-19 · Home da capo · Round 2 (home-round-2/)
+Solo la direzione A. Logo, nome e motto in tre misure (grandi, medi, in una riga) o nascosti. Personalizza apre un pannello a destra: ogni sezione si accende, si sposta e sceglie quanti elementi mostrare; i widget e i riquadri di oggi ci sono tutti, spenti di partenza. Provato: fuoco e posizione della pagina restano fermi spostando e cambiando i numeri.
+
+Per aprirlo: doppio clic su `home-round-2/index.html`, oppure `node design/explore/serve.cjs`.
+
+- **Scelta dell'utente (round 2):** «Sì, vai col codice». Fatto in VARCO come Beta 0.57.0 (una sola versione invece di 0.57.0 + 0.57.1).

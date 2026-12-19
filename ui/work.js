@@ -447,10 +447,5 @@
    const message=document.querySelector('.offline');
    message.hidden=!connected;
    if(connected){setOrb(state.orb.mode);message.textContent=state.orb.message||`JARVIS connesso · ${state.jarvisClient||'client MCP'}`;}
-   // Riquadro JARVIS
-   $('jarvisCardTitle').textContent=connected?'Pronto ad aiutarti.':state.jarvisEnabled?'In attesa di JARVIS…':'JARVIS è spento.';
-   $('jarvisCardText').textContent=connected?`Collegato: ${state.jarvisClient||'client MCP'}`:
-     state.jarvisEnabled?'Il server è acceso: avvia JARVIS sul PC.':'Accendilo per permettere a JARVIS di usare il browser.';
-   document.querySelector('.jarvis-card').classList.toggle('connected',connected);
+   // Beta 0.57: lo stato di JARVIS nella Home è nella sezione «Anche in VARCO» (ui/home.js).
  }
- // Riquadri della Home: progetti (workspace con una cartella) e cartelle di Windows.

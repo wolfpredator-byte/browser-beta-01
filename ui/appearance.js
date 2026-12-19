@@ -2,8 +2,8 @@
 // Beta 0.47.3: parte di quello che era renderer.js. Script normale (non modulo): condivide le variabili
 // globali con le altre parti, caricate da index.html in ordine. Vedi renderer.js.
  let appliedAppearance=null,renderedLinks=null;
- const HOME_CARD_NODES={hero:()=>[document.querySelector('.hero'),document.querySelector('.wordmark'),document.querySelector('.motto')],
-   search:()=>[$('homeSearch')]};
+ // Beta 0.57: logo, nome e motto hanno quattro misure (state.homeHero, ui/home.js); qui resta solo la ricerca.
+ const HOME_CARD_NODES={search:()=>[$('homeSearch')]};
  function applyAppearance(){
    const a=state.appearance;
    if(!a)return;
@@ -29,36 +29,8 @@
      // Beta 0.36: logo e ricerca si nascondono da qui; gli altri riquadri sono widget (Personalizza la Home).
      for(const card of Object.keys(HOME_CARD_NODES))if(a.home[card]===false)for(const node of HOME_CARD_NODES[card]())node?.classList.add('user-hidden');
    }
-   renderHomeLinks();
  }
- // Link rapidi: i siti che usi in questo workspace, sempre a un clic dalla Home.
- function renderHomeLinks(){
-   const links=state.appearance?.homeLinks||[];
-   const key=JSON.stringify([state.activeWorkspace,links]);
-   if(key===renderedLinks)return;
-   renderedLinks=key;
-   const box=$('homeLinks');
-   const grid=el('div',{className:'home-links'});
-   links.forEach((link,index)=>{
-     const button=el('button',{className:'home-link',title:link.url},
-       el('span',{className:'link-letter',textContent:(link.title[0]||'?').toUpperCase()}),el('span',{textContent:link.title}));
-     const remove=el('span',{className:'link-remove',textContent:'×',title:'Togli dalla Home',role:'button'});
-     remove.onclick=e=>{e.stopPropagation();act('removeHomeLink',{index});};
-     button.append(remove);
-     button.onclick=()=>act('navigate',{url:link.url});
-     grid.append(button);
-   });
-   const input=el('input',{placeholder:'Aggiungi un sito (es. github.com)',maxLength:2000,autocomplete:'off',spellcheck:false});
-   const error=el('p',{className:'panel-error',hidden:true});
-   const form=el('form',{className:'link-form'},input,el('button',{type:'submit',textContent:'Aggiungi'}));
-   form.onsubmit=async e=>{
-     e.preventDefault();
-     if(!input.value.trim())return;
-     const r=await act('addHomeLink',{url:input.value});
-     if(r?.result?.ok===false){error.textContent=r.result.error;error.hidden=false;}
-   };
-   box.replaceChildren(...(links.length?[grid]:[el('p',{className:'muted',textContent:'I siti che usi in questo workspace, a un clic dalla Home.'})]),form,error);
- }
+ // Beta 0.57: i fast link della Home li disegna ui/home.js (sezione Fast link).
  // ── File del progetto (Beta 0.20) ────────────────────────────────────────
  // Albero della cartella collegata al workspace: le cartelle si aprono al clic,
  // i file si aprono nel visualizzatore. Le cartelle pesanti (node_modules, .git…) restano chiuse.

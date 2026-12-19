@@ -202,14 +202,11 @@ function render(){
    // Click destro: menu nativo con "Apri in una nuova finestra" e "Cambia icona".
    button.oncontextmenu=event=>{event.preventDefault();act('workspaceContextMenu',{name:workspace.name});};
    w.appendChild(button);
- }$('title').textContent=state.activeWorkspace;const current=state.workspaces.find(x=>x.name===state.activeWorkspace);$('folder').textContent=current?.projectPath?'Cartella: '+current.projectPath:'Nessuna cartella locale associata';const res=$('resources');res.replaceChildren();for(const u of current?.resources||[])addButton(res,u,()=>act('resource',{url:u}),'item');if(!current?.resources?.length)res.textContent='Nessuna risorsa salvata.';renderPanel();renderSidePanel();renderMiniPlayer();renderDownloads();renderLoadError();const activeTab=state.tabs.find(t=>t.active);
+ }$('title').textContent=state.activeWorkspace;const current=state.workspaces.find(x=>x.name===state.activeWorkspace);$('folder').textContent=current?.projectPath?'Cartella: '+current.projectPath:'Nessuna cartella locale associata';renderSidePanel();renderMiniPlayer();renderDownloads();renderLoadError();const activeTab=state.tabs.find(t=>t.active);
 // Sulla Home niente "app://home": la barra invita a cercare.
 syncAddress(activeTab);
 renderZoom();renderFindForTab();renderSiteButton();renderLoadLine();renderNotifyBadge();renderSplit();}
-function renderPanel(){const list=panel==='history'?state.history:panel==='downloads'?state.downloads:state.bookmarks;$('secondaryTitle').textContent=panel==='history'?'Cronologia':panel==='downloads'?'Download':'Preferiti';const el=$('secondary');el.replaceChildren();for(const item of list.slice(0,25)){
-if(panel==='downloads'){const label=item.name+' — '+item.state+(item.total>0?' ('+Math.round(100*item.received/item.total)+'%)':'');addButton(el,label,()=>act('showDownloadsFolder'), 'item');}
-else addButton(el,item.title||item.url,()=>act('resource',{url:item.url}),'item');
-}if(!list.length)el.textContent='Nessun elemento.';}
+// Beta 0.57: la colonna Preferiti/Cronologia/Download del vecchio riquadro Workspace non c'è più (sono nei loro pannelli).
 $('workspaceSwitcher').onclick=()=>act('showWorkspaceMenu');
 // Questo pulsante è una scorciatoia visuale alla stessa funzione di Ctrl+Shift+T.
 $('reopenClosed').onclick=()=>act('reopenClosedTab');

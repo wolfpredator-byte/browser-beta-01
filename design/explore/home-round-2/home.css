@@ -1,0 +1,82 @@
+/* Le tre direzioni della Home. Un solo accento (--v-accent), superfici a un livello, niente aloni. */
+#home{--sheet:rgba(var(--v-bg-rgb),.93);--hover:rgba(var(--v-ink-rgb),.07);--line:rgba(var(--v-ink-rgb),.12);
+  min-height:100%;color:var(--v-text);font-size:13px}
+#home button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+#home :focus-visible{outline:2px solid var(--v-accent);outline-offset:2px;border-radius:8px}
+#home h1{font-size:22px;font-weight:600;margin:0;letter-spacing:-.01em}
+#home h2{font-size:13px;font-weight:650;margin:0;display:flex;align-items:center;gap:8px}
+#home h3{font-size:12px;font-weight:600;color:var(--v-muted);margin:12px 0 4px}
+.ic{display:inline-block;width:16px;height:16px;flex:none;background:currentColor;mask:var(--i) center/contain no-repeat}
+.row-sub,.aside,.row-when{color:var(--v-muted);font-size:12px}
+.empty{color:var(--v-muted);margin:6px 0 0;max-width:60ch}
+kbd{font:600 11px/1 var(--v-font);padding:3px 6px;border-radius:5px;border:1px solid var(--line);color:var(--v-muted);white-space:nowrap}
+.bhead{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}.bhead .more,.bhead .aside{margin-left:auto}
+/* Il colore d'accento non regge come testo in tutti i temi (lime su chiaro 1:1): i link sono testo pieno sottolineato. */
+.more,.linkish{font-weight:600;padding:2px 4px!important;text-decoration:underline;text-decoration-color:rgba(var(--v-ink-rgb),.35);text-underline-offset:3px}
+.more:hover,.linkish:hover{text-decoration-color:currentColor}
+
+/* Ricerca */
+.search{display:flex;align-items:center;gap:10px;background:rgba(var(--v-field-rgb),.28);border:1px solid var(--line);border-radius:12px;padding:0 12px}
+body[data-mode="chiaro"] .search{background:#fff}
+.search:focus-within{border-color:var(--v-accent)}
+.search input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--v-text);font:inherit;font-size:14px;padding:11px 0}
+.search input::placeholder{color:var(--v-muted)}
+.search .hint{opacity:0;transition:opacity .15s}.search:focus-within .hint{opacity:1}
+.search.big{border-radius:14px;padding:0 16px}.search.big input{font-size:16px;padding:14px 0}
+
+/* Fast link */
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:4px}
+.tile{position:relative;display:flex!important;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 8px!important;border-radius:10px}
+.tile:hover,.row:hover,.ability:hover,.pill:hover{background:var(--hover)!important}
+.tile-name{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile .key{position:absolute;top:4px;right:4px;font-size:10px;padding:2px 4px;opacity:.0;transition:opacity .15s}
+.tiles:hover .key,.tiles:focus-within .key{opacity:1}
+.fav{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;font-weight:700;font-size:13px;background:var(--c);color:#fff}
+.fav.plus{background:none;border:1.5px dashed var(--line);color:var(--v-muted);font-weight:500}
+.row .fav,.pill .fav{width:22px;height:22px;font-size:11px;border-radius:6px}
+
+/* Righe */
+.rows{display:flex;flex-direction:column}
+.row,.ability{display:flex!important;align-items:center;gap:10px;padding:7px 8px!important;border-radius:8px;width:100%;min-height:40px}
+.row.slim{min-height:32px;padding:5px 8px!important}
+.row-main{display:flex;flex-direction:column;min-width:0;flex:1}
+.row-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.row .row-title{flex:1}
+.row-when{flex:none}
+.state{margin:0 0 6px}.state b{font-weight:600}
+.state.on b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--v-accent);margin-right:7px;vertical-align:1px}
+.notes{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.btn{display:inline-flex!important;align-items:center;gap:6px;padding:7px 12px!important;border-radius:9px;border:1px solid var(--line)!important;font-weight:550}
+.btn:hover{background:var(--hover)!important}
+.btn.primary{background:var(--v-accent)!important;color:var(--v-on-accent)!important;border-color:transparent!important}
+.btn.ghost{border-color:transparent!important;color:var(--v-muted)}
+.abilities{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:2px 12px}
+.ability .ic{width:18px;height:18px;color:var(--v-muted)}
+.ability.strong .row-title{font-weight:650}.ability.strong .row-title::after{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--v-accent);margin-left:8px;vertical-align:1px}
+.ability .row-sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.steps li{display:flex;align-items:center;gap:12px;padding:8px}
+.num{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--line);font-weight:650;font-size:12px;flex:none}
+.wid{display:grid;grid-template-columns:1fr 2fr;gap:16px}.meteo{display:flex;flex-direction:column;gap:2px}.meteo b{font-size:28px;font-weight:400}
+.webw-fake{margin-top:6px;height:120px;border-radius:8px;border:1px dashed var(--line);display:grid;place-items:center;color:var(--v-muted)}
+
+/* ── A · Riprendi, round 2 ── */
+.A{max-width:1080px;margin:24px auto;padding:24px 28px 28px;background:var(--sheet);border:1px solid var(--line);border-radius:16px;display:flex;flex-direction:column;gap:18px}
+/* Logo, nome e motto: l'identità di VARCO, in tre misure. */
+.hero{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.hero .logo{width:72px;height:72px;object-fit:contain;border-radius:22%}
+.wordmark{font-size:30px!important;font-weight:300!important;letter-spacing:.5em!important;padding-left:.5em;margin:0!important}
+.motto{margin:0;font-size:11px;letter-spacing:.32em;color:var(--v-muted);font-weight:600}
+.hero.grande{padding:10px 0 6px}.hero.grande .logo{width:128px;height:128px}.hero.grande .wordmark{font-size:44px!important}.hero.grande .motto{font-size:12px}
+.hero.piccolo{flex-direction:row;justify-content:center;gap:14px}.hero.piccolo .logo{width:36px;height:36px}
+.hero.piccolo .brand{display:flex;align-items:baseline;gap:16px}.hero.piccolo .wordmark{font-size:20px!important;letter-spacing:.4em!important}
+.wsbar{display:flex;align-items:center;justify-content:space-between;gap:12px}.wsbar p{margin:0}.wsbar b{font-size:15px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;gap:24px 32px}
+.block{min-width:0}.block.wide{grid-column:1 / -1}
+.clock b{font-size:26px;font-weight:350;display:block}
+.qnotes{width:100%;min-height:90px;resize:vertical;font:inherit;color:var(--v-text);background:rgba(var(--v-field-rgb),.2);border:1px solid var(--line);border-radius:8px;padding:8px}
+body[data-mode="chiaro"] .qnotes{background:#fff}
+#stage[data-w="780"] .grid,#stage[data-w="560"] .grid,#stage[data-panel="true"][data-w="1100"] .grid{grid-template-columns:1fr}
+#stage[data-w="560"] .A{margin:0;border-radius:0;padding:18px 16px;border:0}
+#stage[data-w="560"] .hero.grande .logo{width:96px;height:96px}#stage[data-w="560"] .hero.grande .wordmark{font-size:34px!important}
+@media (max-width:1100px){#stage[data-panel="true"] .grid{grid-template-columns:1fr}}

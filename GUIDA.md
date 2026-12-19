@@ -4,6 +4,55 @@ Un solo documento per tutte le versioni: la più recente è in cima. Le guide pi
 
 ---
 
+## Beta 0.57.0 — Home nuova: un foglio solo, sezioni a scelta
+
+Installer PC: `dist\VARCO Setup 0.57.0.exe`. Solo PC: l'app Android non cambia.
+
+### Cosa cambia
+- **La Home è un foglio solo** sopra lo sfondo, con un solo colore d'accento: niente aloni animati, niente riquadri dentro riquadri, gli stessi siti non compaiono più tre o quattro volte.
+- **Logo, nome e motto restano.** In Personalizza (o Impostazioni → Finestra → Home) scegli quanto grandi: «Grandi» come prima, «Medi» (di partenza), «In una riga» o «Nascosti».
+- **Sezioni**, ognuna accesa o spenta, nell'ordine che vuoi:
+  - **Fast link**: i link del workspace, con Alt+1…9 e la × per toglierli (da tastiera: Canc). «Aggiungi» apre il campo sul posto. Se sono più di quanti ne mostri, «+N Tutti» li apre lì.
+  - **Riprendi**: le schede aperte di questo workspace, dalla più recente, e quelle chiuse da poco con «chiusa X fa». In un profilo vuoto al suo posto c'è «Per cominciare» (importa i preferiti, collega una cartella, abbina il telefono, prova F1, il tour).
+  - **Progetto**: solo nei workspace con una cartella. Comandi di avvio con lo stato, «Pagina del progetto», «Apri il sito», «Cartella».
+  - **Note** del workspace (le prime righe), **Sessioni salvate** (un clic le riapre), **Risorse salvate**.
+  - **Anche in VARCO**: telefono, download in corso, JARVIS, giochi, command center (F1) e launcher, ognuno col suo stato vero.
+  - **Preferiti**, **Più visitati** e **Cartelle** di Windows: ci sono ancora, spente nella Home nuova e accese se le avevi.
+- **Quanti elementi**: per ogni sezione scegli quanti ne mostra (per esempio Riprendi 3, 5 o 8 schede e 0, 2 o 4 chiuse; Fast link 6, 9, 12 o tutti). Niente più liste lunghe.
+- **Personalizza** apre un pannello a destra e la Home mostra subito ogni modifica: accendi/spegni, quanti, Su/Giù, «Aggiungi un widget», «Torna come all'inizio» (chiede conferma). Esc lo chiude. Il fuoco resta sul controllo che stavi usando.
+- **Widget di prima**: orologio, meteo, note veloci, pagina web (si allarga e allunga dall'angolo). Se ne possono avere più di uno.
+- **Riga del workspace** sotto la ricerca: nome, tipo, schede aperte. «Workspace» apre le azioni che prima stavano nel riquadro «Workspace attivo» (cartella, risorsa web, Pannello Progetto, Salva disposizione).
+- **Scrivere sulla Home** porta nella casella di ricerca. La ricerca ora dice quello che fa: «Cerca sul web o scrivi un indirizzo».
+- **Aggiornando** non si perde niente: i widget restano, le sezioni che avevi tolto restano spente. Una Home sola per tutti i workspace, come prima.
+- **Corretto:** «Ripristina disposizione» si vedeva anche quando non serviva; nel tema chiaro la scritta VARCO era scura sopra il cielo scuro.
+
+### Test da fare
+- [ ] **T509**: aggiorna dalla 0.56: la Home ha i tuoi fast link, i widget di prima (orologio, meteo, note veloci con il loro testo) e niente sezioni doppie.
+- [ ] **T510**: Personalizza → «Logo, nome e motto»: prova le quattro misure. Con «Grandi» la Home d'apertura somiglia a prima.
+- [ ] **T511**: Personalizza → Riprendi → 3 schede: la Home ne mostra 3. Spegni «Note del workspace»: sparisce. «Su»/«Giù» spostano le sezioni. Il pannello non salta e il fuoco resta dov'era.
+- [ ] **T512**: in un workspace con una cartella collegata e un comando di avvio: la sezione Progetto mostra il comando acceso/fermo e «Pagina del progetto» la apre.
+- [ ] **T513**: «Anche in VARCO» → Telefono apre le Impostazioni del telefono, Command center apre F1, Launcher apre l'anello.
+- [ ] **T514**: solo tastiera: Tab dalla ricerca passa per Workspace, Personalizza, i fast link (Canc ne toglie uno), le sezioni. Esc chiude Personalizza. Scrivere una lettera sulla Home la mette nella ricerca.
+- [ ] **T515**: temi scuro, chiaro e OLED, e la finestra stretta: tutto si legge. Con F11 (compatta) la Home resta usabile.
+- [ ] **T516**: «Torna come all'inizio» chiede conferma; confermando torna la Home di partenza (i widget si tolgono).
+
+**Stato:**
+- Prove fatte sul PC, in una copia di VARCO con profili di prova (mai sul profilo vero):
+  - passano le 311 prove (3 nuove per sezioni, migrazione dalla 0.56 e misure del logo);
+  - profilo nuovo e profilo con molti dati migrato dalla 0.56: sezioni giuste, nessuna doppia, widget tenuti;
+  - Personalizza da tastiera: apri, cambia quanti, spegni, Su/Giù, misura del logo, «Torna come all'inizio» in due passi, Esc; il fuoco resta sul controllo;
+  - fast link: aggiunto dal campo, tolto con Canc; sessione salvata riaperta; F1 aperto da «Anche in VARCO»;
+  - contrasto misurato del testo secondario sul foglio: almeno 6,3:1 nel tema scuro, 5:1 nel chiaro, 6,6:1 in OLED;
+  - finestra stretta (820 px), con e senza Personalizza, e modalità compatta.
+- **Non provati:**
+  - il VARCO vero con i tuoi dati (solo profili di prova);
+  - un comando di avvio acceso nella sezione Progetto (il progetto di prova non ne aveva);
+  - telefono abbinato e un gioco in corso in «Anche in VARCO»;
+  - il meteo con una città (serve la rete) e il widget pagina web con un sito vero;
+  - i 23 preset uno per uno: provati solo scuro, chiaro e OLED col tema di partenza.
+
+---
+
 ## Beta 0.56.0 — File di ogni tipo sul telefono, visore 3D con più strumenti
 
 APK: `dist\VARCO-Android-0.56.0.apk`, da installare **sopra** la versione che hai senza disinstallarla.

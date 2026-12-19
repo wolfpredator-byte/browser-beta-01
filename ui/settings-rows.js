@@ -117,10 +117,11 @@
         desc:where==='sidebar'?'Quelli che nascondi restano in F1 e nelle scorciatoie.':'',words:['icone nascondi mostra',...Object.values(list)],sig:a.hidden,
         make:()=>checks('bt-',Object.entries(list).map(([id,label])=>[id,label,!a.hidden.includes(id),on=>act('setButtonHidden',{id,hidden:!on})]))}))},
       {title:'Home',rows:[
-        button('homeedit','Riquadri e widget','Link, progetti, meteo, note, orologio: si aggiungono, spostano e tolgono sulla Home.',[{t:'Personalizza la Home',run:()=>x.editHome()}],{words:'widget orologio meteo link rapidi cartelle jarvis pannello workspace pagina iniziale'}),
-        sw('hhero','Logo e motto','',a.home.hero,visible=>run('setHomeCard',{card:'hero',visible}),{words:'home'}),
+        // Beta 0.57: Home a sezioni. Quali parti, in che ordine e quanti elementi si sceglie sulla Home (Personalizza).
+        button('homeedit','Sezioni e widget','Quali parti vedi, in che ordine e quanti elementi mostra ognuna. Si sceglie sulla Home, con l’anteprima dal vivo.',[{t:'Personalizza la Home',run:()=>x.editHome()}],{words:'widget orologio meteo fast link rapidi cartelle preferiti più visitati riprendi note sessioni pagina iniziale quanti elementi'}),
+        sel('hhero','Logo, nome e motto','Grandi come prima, medi, in una riga oppure nascosti.',st.homeHero||'medio',[['grande','Grandi'],['medio','Medi'],['piccolo','In una riga'],['nascosto','Nascosti']],hero=>run('homeHero',{hero}),{words:'home logo varco motto marchio'}),
         sw('hsearch','Casella di ricerca','',a.home.search,visible=>run('setHomeCard',{card:'search',visible}),{words:'home'}),
-        {id:'homefx',label:'Animazioni della Home',words:'movimento effetti sfondo animato',sig:motion,make:()=>checks('hm-',[['enter','Entrata dei riquadri'],['background','Sfondo animato'],['hover','Al passaggio del mouse']]
+        {id:'homefx',label:'Animazioni della Home',words:'movimento effetti entrata',sig:motion,make:()=>checks('hm-',[['enter','Entrata morbida quando apri la Home']]
           .map(([key,label])=>[key,label,motion[key]!==false,enabled=>act('setHomeMotion',{key,enabled})]))}]}];
 
     const searching=()=>{const b=st.bangSettings||{builtIn:[],custom:[]},k=s.launcher||{profiles:[],hotkeys:[]},on=k.enabled!==false,taken=on&&!k.registered;return [

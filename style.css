@@ -384,56 +384,16 @@ button.tool{display:inline-flex;align-items:center;justify-content:center;paddin
   background:
     linear-gradient(180deg,rgba(var(--v-bg-rgb),.15) 0%,rgba(var(--v-bg-rgb),.35) 55%,rgba(var(--v-bg-rgb),.92) 100%),
     var(--v-wallpaper) center/cover no-repeat,
-    radial-gradient(ellipse 60% 35% at 50% 62%,rgba(var(--v-accent-rgb),.28),transparent 70%),
-    radial-gradient(ellipse 35% 18% at 50% 58%,rgba(255,140,170,.10),transparent 70%),
     radial-gradient(1px 1px at 12% 18%,rgba(var(--v-ink-rgb),0.6),transparent),radial-gradient(1px 1px at 28% 8%,rgba(var(--v-ink-rgb),0.467),transparent),
     radial-gradient(1.5px 1.5px at 41% 23%,rgba(var(--v-ink-rgb),0.667),transparent),radial-gradient(1px 1px at 57% 12%,rgba(var(--v-ink-rgb),0.533),transparent),
     radial-gradient(1px 1px at 69% 29%,rgba(var(--v-ink-rgb),0.4),transparent),radial-gradient(1.5px 1.5px at 83% 15%,rgba(var(--v-ink-rgb),0.6),transparent),
     radial-gradient(1px 1px at 91% 34%,rgba(var(--v-ink-rgb),0.4),transparent),radial-gradient(1px 1px at 7% 41%,rgba(var(--v-ink-rgb),0.333),transparent),
     radial-gradient(1px 1px at 35% 44%,rgba(var(--v-ink-rgb),0.333),transparent),radial-gradient(1px 1px at 76% 47%,rgba(var(--v-ink-rgb),0.333),transparent),
     linear-gradient(180deg,#0a0920 0%,#100c2a 45%,#07070e 100%)}
-.home-center{min-height:0;padding-top:6px;width:min(680px,100%)}
-.hero{height:170px;display:flex;align-items:center;justify-content:center}
-/* Il PNG ha il quadrato dell'icona: la maschera radiale lo sfuma e resta il portale. */
-.hero-logo{width:170px;height:170px;object-fit:contain;filter:drop-shadow(0 0 28px rgba(var(--v-accent-rgb),.55));
-  -webkit-mask:radial-gradient(circle,#000 52%,transparent 71%);mask:radial-gradient(circle,#000 52%,transparent 71%)}
 .hero-logo[hidden],.orb-stage[hidden]{display:none}
-.home-center h1.wordmark{font-size:clamp(30px,4vw,46px);font-weight:300;letter-spacing:.55em;margin:4px 0 2px;padding-left:.55em;color:rgba(var(--v-ink-rgb),0.96)}
-.motto{font-size:11px;letter-spacing:.42em;color:rgba(var(--v-ink-rgb),0.94);margin:0 0 26px;padding-left:.42em;text-shadow:0 1px 8px rgba(var(--v-bg-rgb),.85),0 1px 2px rgba(var(--v-bg-rgb),.7)}
 .sr-only{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.home-search{height:52px;border-radius:26px;background:rgba(20,19,38,.62);border:1px solid var(--v-line-strong);box-shadow:0 10px 40px rgba(0,0,0,.45);padding:0 8px 0 18px}
-.home-search>.i{width:19px;height:19px;color:rgba(var(--v-ink-rgb),0.79)}
-.home-search input{color:var(--v-text);font-size:14px}
-.home-search input::placeholder{color:rgba(var(--v-ink-rgb),0.64)}
-.home-search button{background:rgba(var(--v-accent-rgb),.85);color:#fff;border-radius:18px;height:38px;min-width:38px;display:inline-flex;align-items:center;justify-content:center;padding:0 10px}
 .offline{color:rgba(var(--v-ink-rgb),0.76)}
 .offline[hidden],.orb-controls[hidden]{display:none}
-.home-cards{display:grid;grid-template-columns:repeat(var(--home-cols,3),minmax(0,1fr));gap:16px;width:min(980px,100%)}
-#linksCard{grid-column:1/-1}
-.card{padding:14px 16px 12px;min-width:0}
-.card h3{display:flex;align-items:center;gap:9px;margin:0 0 8px;font-size:14px;font-weight:550;padding-bottom:10px;border-bottom:1px solid var(--v-line)}
-.card h3 .i{width:17px;height:17px;color:var(--v-accent-2)}
-.card-row{display:flex;align-items:center}
-.card-link{flex:1;display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:7px 6px;border-radius:8px;min-width:0;color:rgba(var(--v-ink-rgb),0.88)}
-.card-link span:not(.i){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.card-link .i{width:16px;height:16px;color:rgba(var(--v-ink-rgb),0.79)}
-.card-row.current .card-link{color:#fff;background:rgba(var(--v-accent-rgb),.12)}
-.card-side{opacity:.55}.card-side:hover{opacity:1}
-.card-side .i{width:15px;height:15px}
-.jarvis-card{display:flex;flex-direction:column;align-items:center;text-align:center}
-.jarvis-card-head{display:flex;align-items:center;gap:10px;align-self:stretch;border-bottom:1px solid var(--v-line);padding-bottom:10px;margin-bottom:8px}
-.jarvis-card-head h3{border:0;margin:0;padding:0}
-.orb-dot{width:26px;height:26px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d4ccff,#6d5cf0 55%,#251d66);box-shadow:0 0 14px rgba(var(--v-accent-rgb),.5)}
-.jarvis-card.connected .orb-dot{animation:blob 3s ease-in-out infinite}
-#jarvisCardTitle{margin:6px 0 0;font-size:15px}
-#jarvisCardText{margin:4px 0 12px}
-#jarvisCardButton{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--v-line-strong);border-radius:20px;padding:8px 18px;background:rgba(var(--v-accent-rgb),.18)}
-#jarvisCardButton .i{width:16px;height:16px}
-.workspace-panel{width:min(980px,100%)}
-.actions button{display:inline-flex;align-items:center;gap:6px}
-.actions button .i{width:15px;height:15px}
-
-@media(max-width:900px){.home-cards{grid-template-columns:1fr}}
 /* Nella colonna della Home nessun blocco si restringe: senza, la ricerca finiva sotto i riquadri. */
 .home-content>*{flex-shrink:0}
 #globalSidebar .sidebar-label{display:none}
@@ -601,7 +561,7 @@ body[style*="--ws-active"] #splitFocus{box-shadow:0 0 0 2px var(--ws-active),0 0
 #clock{flex:0 0 auto;white-space:nowrap}
 
 /* ═══ BETA 0.20 — pannello File del progetto ═══ */
-.i-folder{--i:url(assets/icons/folder.svg)}
+.i-folder{--i:url(assets/icons/folder.svg)}.i-phone{--i:url(assets/icons/phone.svg)}
 .file-tree{display:flex;flex-direction:column;margin-top:4px}
 .file-row{display:flex;align-items:center;gap:6px;width:100%;text-align:left;padding:4px 6px;border-radius:6px;font-size:12.5px;color:rgba(var(--v-ink-rgb),0.88);border:0}
 .file-row .i{width:15px;height:15px;color:rgba(var(--v-ink-rgb),0.72)}
@@ -618,20 +578,8 @@ body[style*="--ws-active"] #splitFocus{box-shadow:0 0 0 2px var(--ws-active),0 0
 /* Densità */
 body[data-density=compatta] .sidebar .sideButton{padding-top:4px;padding-bottom:4px;margin:0}
 body[data-density=compatta] .card,body[data-density=compatta] .workspace-panel{padding:12px 14px}
-body[data-density=compatta] .home-center{min-height:300px}
 body[data-density=ariosa] .sidebar .sideButton{padding-top:11px;padding-bottom:11px;margin:3px 0}
-body[data-density=ariosa] .home-cards{gap:20px}
 body[data-density=ariosa] #sidePanelItems{line-height:1.7}
-/* Link rapidi della Home */
-.home-links{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
-.home-link{position:relative;display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px 8px;border-radius:12px;
-  background:none;border:1px solid transparent;min-width:0} /* Beta 0.47.7: niente riquadro dentro il riquadro */
-.home-link:hover{background:rgba(var(--v-accent-rgb),.14)}
-.home-link img,.home-link .link-letter{width:26px;height:26px;border-radius:7px}
-.home-link .link-letter{display:grid;place-items:center;background:rgba(var(--v-accent-rgb),.3);font-weight:650}
-.home-link span{font-size:11.5px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.home-link .link-remove{position:absolute;top:2px;right:2px;padding:0 5px;font-size:12px;line-height:18px;opacity:0;border-radius:6px}
-.home-link:hover .link-remove{opacity:.8}
 .link-form{display:flex;gap:6px;margin-top:8px}
 .link-form input{flex:1;min-width:0;background:rgba(var(--v-ink-rgb),.05);border:1px solid var(--v-line);border-radius:9px;color:var(--v-text);padding:6px 9px;outline:none}
 /* Impostazioni → Aspetto */
@@ -734,14 +682,8 @@ body.theming *,body.theming *::before{transition:background-color var(--dur-3) v
   border-color var(--dur-3) var(--ease-in-out),box-shadow var(--dur-3) var(--ease-in-out),fill var(--dur-3)!important}
 @keyframes v-wall-in{from{opacity:0}}
 body.wall-in::before{animation:v-wall-in calc(var(--dur-3) * 2) var(--ease-out)}
-/* La Home entra a scaglioni: logo, nome, motto, ricerca, poi i riquadri. */
-@keyframes v-rise{from{opacity:0;transform:translateY(14px)}}
-.home-enter .hero,.home-enter .wordmark,.home-enter .motto,.home-enter .home-search,.home-enter .home-cards>*,.home-enter .workspace-panel{
-  animation:v-rise var(--dur-3) var(--ease-out) both}
-.home-enter .wordmark{animation-delay:40ms}.home-enter .motto{animation-delay:70ms}.home-enter .home-search{animation-delay:100ms}
-.home-enter .home-cards>*:nth-child(1){animation-delay:140ms}.home-enter .home-cards>*:nth-child(2){animation-delay:170ms}
-.home-enter .home-cards>*:nth-child(3){animation-delay:200ms}.home-enter .home-cards>*:nth-child(4){animation-delay:230ms}
-.home-enter .workspace-panel{animation-delay:260ms}
+/* Beta 0.57: la Home entra piano, una volta, quando la apri (spenta da Impostazioni → Finestra → Home). */
+@keyframes v-rise{from{opacity:0;transform:translateY(10px)}}
 /* Impostazioni: anche loro entrano piano. */
 @keyframes v-settle{from{opacity:0;transform:translateY(8px)}}
 
@@ -1020,7 +962,6 @@ body[data-mode="chiaro"] ::placeholder{color:var(--v-muted)}
 body[data-mode="chiaro"] .permission-select,body[data-mode="chiaro"] select{background:rgba(255,255,255,.9);color:var(--v-text);border-color:var(--v-line-strong)}
 /* Tema chiaro: le parti che avevano colori scritti per il buio (sfondi scuri pieni, testo bianco su vetro). */
 body[data-mode="chiaro"] #suggest,body[data-mode="chiaro"] .palette-float,body[data-mode="chiaro"] .split-ghost{background:rgba(252,252,255,.97);color:var(--v-text)}
-body[data-mode="chiaro"] .home-search{background:rgba(255,255,255,.78);box-shadow:0 10px 40px rgba(20,20,40,.12)}
 body[data-mode="chiaro"] .panel-form input,body[data-mode="chiaro"] .panel-form select,body[data-mode="chiaro"] .panel-form textarea,
 body[data-mode="chiaro"] .secret-form input,body[data-mode="chiaro"] #findBar input,body[data-mode="chiaro"] #paletteInput,
 body[data-mode="chiaro"] .monitor-value{color:var(--v-text)}
@@ -1031,7 +972,6 @@ body[data-mode="chiaro"] .tab-spinner{border-top-color:var(--v-accent)}
 body[data-mode="chiaro"] .split-head{background:rgba(255,255,255,.75)}
 body[data-mode="chiaro"] #globalSidebar{background:rgba(var(--v-bg-rgb),var(--v-bar-alpha))}
 /* Beta 0.47.7: il testo scuro del motto ha un fondo chiaro suo, qualunque sia lo sfondo. */
-body[data-mode="chiaro"] .motto{width:fit-content;margin-inline:auto;padding:3px 8px 3px calc(8px + .42em);border-radius:999px;background:rgba(var(--v-bg-rgb),.72);text-shadow:none}
 
 /* Beta 0.36: finestra in incognito. Riconoscibile (fascia e scritta), senza workspace. */
 .titlebar-incognito{display:none}
@@ -1045,33 +985,11 @@ body[data-incognito="true"] #workspaces,body[data-incognito="true"] #addWorkspac
 /* Beta 0.36: import da altri browser */
 .import-sub{margin:12px 0 4px;font-size:12px;font-weight:600;color:var(--v-muted)}
 
-/* ── Beta 0.36: widget della Home ── */
-.home-widgets-bar{width:min(980px,100%);display:flex;justify-content:flex-end;margin-bottom:-6px}
-/* Pulsante ben leggibile anche sopra gli sfondi chiari o pieni di dettagli. */
-.home-customize{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;padding:8px 14px;border-radius:999px;
-  border:1px solid rgba(var(--v-accent-rgb),.55);background:rgba(10,10,18,.72);color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.35);
-  backdrop-filter:blur(10px)}
-.home-customize:hover{background:rgba(var(--v-accent-rgb),.35);border-color:var(--v-accent)}
-body[data-mode="chiaro"] .home-customize{background:rgba(255,255,255,.85);color:#1c1b29}
-.home-customize .i{width:15px;height:15px}
-.home-customize.chosen{background:var(--v-accent);color:#fff;border-color:transparent}
-.home-widgets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;width:min(980px,100%)}
-.home-widgets[hidden]{display:none}
-.widget{display:flex;flex-direction:column;gap:8px}
-.widget-wide{grid-column:span 2}
-.widget-full,.home-widgets>.workspace-panel{grid-column:1 / -1;width:auto}
-.home-widgets>.card{margin:0}
-.widget{position:relative}
-.widget-tools-float{position:absolute;top:8px;right:10px;z-index:3;background:rgba(10,10,18,.75);border-radius:10px;padding:2px}
-/* Widget web: l'angolo in basso a destra si trascina (larghezza a colonne, altezza libera). */
+/* Beta 0.36: widget della Home che ci sono ancora (orologio, meteo, note veloci, pagina web). */
 .widget-resize{position:absolute;right:4px;bottom:4px;width:18px;height:18px;cursor:nwse-resize;border-radius:4px;z-index:3;
   background:linear-gradient(135deg,transparent 50%,rgba(var(--v-accent-rgb),.85) 50%)}
 .widget-resizing .widget-webview{pointer-events:none}
 .widget-size-label{position:absolute;right:28px;bottom:6px;font-size:11px;padding:2px 8px;border-radius:8px;background:rgba(0,0,0,.7);color:#fff;z-index:3}
-.widget-head{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.widget-head h3{margin:0;font-size:12px;font-weight:600;color:var(--v-muted);letter-spacing:.3px;text-transform:uppercase}
-.widget-tools{display:flex;gap:2px}
-.widget-tools .tool{padding:3px 6px}
 .widget-clock-time{font-size:46px;font-weight:300;letter-spacing:-1.5px;line-height:1.05;font-variant-numeric:tabular-nums}
 .widget-clock-date{color:var(--v-muted);text-transform:capitalize}
 .widget-weather-now{display:flex;align-items:baseline;gap:10px}
@@ -1084,50 +1002,7 @@ body[data-mode="chiaro"] .home-customize{background:rgba(255,255,255,.85);color:
 .widget-notes{width:100%;min-height:130px;resize:vertical;border-radius:10px;border:1px solid var(--v-line);padding:10px 12px;
   background:rgba(var(--v-field-rgb),.22);color:var(--v-text);font:inherit;line-height:1.5;outline:none}
 .widget-notes:focus{border-color:var(--v-accent)}
-.widget-sub{margin:6px 0 4px;font-size:11px;font-weight:600;color:var(--v-muted)}
-.widget-sites{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:8px}
-.widget-site{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 4px;border-radius:12px;min-width:0}
-.widget-site-letter{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-weight:650;font-size:16px;color:#fff;
-  background:linear-gradient(135deg,var(--v-accent),var(--v-accent-alt,var(--v-accent-2)))}
-.widget-site-name{max-width:100%;font-size:11px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.widget-recent{display:flex;flex-direction:column}
-.widget-favicon{width:16px;height:16px;border-radius:3px}
 .widget-webview{display:flex;width:100%;border-radius:10px;overflow:hidden;background:#fff}
-.widget--webframe{padding-bottom:16px}
-.widget-adder{border-style:dashed}
-.widget-adder-list{display:flex;flex-wrap:wrap;gap:6px}
-.widget-adder-list button{font-size:12px;padding:6px 10px;border:1px solid var(--v-line);background:rgba(var(--v-ink-rgb),.04)}
-@media(max-width:900px){.home-widgets{grid-template-columns:1fr}.widget-wide,.home-widgets>.widget--webframe{grid-column:auto!important}}
-
-/* Entrata a scaglioni anche per i widget; spenta da Impostazioni → Aspetto → Home. */
-.home-enter .home-widgets>*{animation:v-rise var(--dur-3) var(--ease-out) both}
-.home-enter .home-widgets>*:nth-child(1){animation-delay:120ms}.home-enter .home-widgets>*:nth-child(2){animation-delay:150ms}
-.home-enter .home-widgets>*:nth-child(3){animation-delay:180ms}.home-enter .home-widgets>*:nth-child(n+4){animation-delay:210ms}
-body[data-home-enter="false"] .home-enter *{animation:none!important}
-
-/* Effetto al passaggio del mouse: i riquadri si sollevano e prendono luce. */
-body[data-home-hover="true"] .home-content .card{transition:transform var(--dur-2) var(--ease-out),box-shadow var(--dur-2) var(--ease-out),border-color var(--dur-2)}
-body[data-home-hover="true"] .home-content .card:hover{transform:translateY(-3px);border-color:rgba(var(--v-accent-rgb),.45);
-  box-shadow:0 14px 34px rgba(0,0,0,.35),0 0 0 1px rgba(var(--v-accent-rgb),.15)}
-body[data-home-hover="true"] .home-content .widget--webframe:hover{transform:none}
-
-/* Sfondo animato: tre bagliori del colore del tema che si muovono piano dietro la Home. */
-.home-aurora{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0;display:none}
-body[data-home-bg="true"] #dashboard:not([hidden]) .home-aurora{display:block}
-.home-aurora i{position:absolute;width:46vmax;height:46vmax;border-radius:50%;filter:blur(70px);opacity:.30;mix-blend-mode:screen}
-.home-aurora i:nth-child(1){background:var(--v-accent);left:-12vmax;top:-14vmax;animation:v-aurora-a 26s ease-in-out infinite alternate}
-.home-aurora i:nth-child(2){background:var(--v-accent-alt,var(--v-accent-2));right:-14vmax;top:10vmax;animation:v-aurora-b 32s ease-in-out infinite alternate}
-.home-aurora i:nth-child(3){background:var(--v-accent-2);left:20vmax;bottom:-22vmax;opacity:.22;animation:v-aurora-c 38s ease-in-out infinite alternate}
-@keyframes v-aurora-a{to{transform:translate(18vmax,12vmax) scale(1.15)}}
-@keyframes v-aurora-b{to{transform:translate(-16vmax,8vmax) scale(.9)}}
-@keyframes v-aurora-c{to{transform:translate(-10vmax,-14vmax) scale(1.2)}}
-body[data-mode="chiaro"] .home-aurora i{mix-blend-mode:multiply;opacity:.16}
-body[data-motion="off"] .home-aurora i,body[data-motion="reduced"] .home-aurora i{animation:none}
-@media(prefers-reduced-motion:reduce){.home-aurora i{animation:none}}
-#dashboard>.home-content{position:relative;z-index:1}
-
-.widget-site-letter.has-icon{background:rgba(255,255,255,.92);padding:7px}
-.widget-site-letter.has-icon img{width:100%;height:100%;object-fit:contain}
 .widget-drm{margin:0 0 8px;padding:8px 12px;border-radius:10px;font-size:12px;line-height:1.45;
   background:rgba(255,184,77,.12);border:1px solid rgba(255,184,77,.45);color:var(--v-text)}
 
@@ -1247,3 +1122,146 @@ body[data-mode="chiaro"] #suggest.v3 .sg-tabs button.on{color:#fff}
 
 /* Beta 0.46: Bitwarden nelle Impostazioni */
 
+
+/* ── Beta 0.57: Home a sezioni (design/BRIEF-home.md, anteprima design/explore/home-round-2/) ──
+   Un foglio solo sopra lo sfondo, un solo accento, niente aloni né riquadri dentro riquadri.
+   L'accento non si usa come colore del testo: in alcuni temi chiari non si legge (lime 1:1). */
+.home-content{--hs-sheet:rgba(var(--v-bg-rgb),.93);--hs-line:rgba(var(--v-ink-rgb),.12);--hs-hover:rgba(var(--v-ink-rgb),.07);
+  gap:0;padding:24px max(20px,3vw) 40px;align-items:stretch}
+.home-content [hidden]{display:none!important}
+.home-sheet{width:min(1080px,100%);margin:0 auto;padding:24px 28px 28px;background:var(--hs-sheet);border:1px solid var(--hs-line);
+  border-radius:16px;display:flex;flex-direction:column;gap:18px;color:var(--v-text)}
+.home-sheet button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;text-align:left}
+.home-sheet :focus-visible{outline:2px solid var(--v-accent);outline-offset:2px;border-radius:8px}
+.home-muted,.home-aside,.home-row-sub,.home-row-when{color:var(--v-muted);font-size:12px}
+/* Logo, nome e motto: l'identità di VARCO, in quattro misure (Personalizza o Impostazioni → Finestra → Home). */
+.home-sheet .hero{height:auto;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.home-sheet .hero-logo{width:84px;height:84px;filter:none}
+.home-sheet .wordmark{font-size:30px;font-weight:300;letter-spacing:.5em;padding-left:.5em;margin:0;color:var(--v-text)}
+.home-sheet .motto{margin:0;font-size:11px;letter-spacing:.32em;padding-left:.32em;color:var(--v-muted);font-weight:600;text-shadow:none;background:none}
+.home-sheet .orb-stage{height:96px}.home-sheet .orb{transform:scale(.75)}
+body[data-home-hero="grande"] .home-sheet .hero{padding:8px 0 4px}
+body[data-home-hero="grande"] .home-sheet .hero-logo{width:150px;height:150px}
+body[data-home-hero="grande"] .home-sheet .wordmark{font-size:clamp(32px,4vw,44px)}
+body[data-home-hero="grande"] .home-sheet .motto{font-size:12px}
+body[data-home-hero="grande"] .home-sheet .orb-stage{height:150px}body[data-home-hero="grande"] .home-sheet .orb{transform:none}
+body[data-home-hero="piccolo"] .home-sheet .hero{flex-direction:row;justify-content:center;gap:14px}
+body[data-home-hero="piccolo"] .home-sheet .hero-logo{width:40px;height:40px}
+body[data-home-hero="piccolo"] .home-sheet .brand{display:flex;align-items:baseline;gap:16px;flex-wrap:wrap;justify-content:center}
+body[data-home-hero="piccolo"] .home-sheet .wordmark{font-size:20px;letter-spacing:.4em}
+body[data-home-hero="piccolo"] .home-sheet .orb-stage{height:40px;width:40px}body[data-home-hero="piccolo"] .home-sheet .orb{transform:scale(.36)}
+body[data-home-hero="nascosto"] .home-sheet .hero{display:none}
+.home-sheet .offline{margin:0;text-align:center}
+/* Ricerca */
+.home-sheet .home-search{height:auto;display:flex;align-items:center;gap:10px;padding:0 12px;border-radius:12px;background:rgba(var(--v-field-rgb),.28);
+  border:1px solid var(--hs-line);box-shadow:none;backdrop-filter:none;width:100%}
+body[data-mode="chiaro"] .home-sheet .home-search{background:#fff}
+.home-sheet .home-search:focus-within{border-color:var(--v-accent)}
+.home-sheet .home-search input{flex:1;min-width:0;background:none;border:0;outline:none;color:var(--v-text);font-size:14px;padding:12px 0}
+.home-sheet .home-search input::placeholder{color:var(--v-muted)}
+.home-sheet .home-search>.i{width:17px;height:17px;color:var(--v-muted)}
+.home-search-hint{font:600 11px/1 inherit;padding:3px 6px;border-radius:5px;border:1px solid var(--hs-line);color:var(--v-muted);opacity:0;transition:opacity var(--dur-1)}
+.home-search:focus-within .home-search-hint{opacity:1}
+/* Riga del workspace e sue azioni */
+.home-wsbar{display:flex;align-items:center;gap:8px}
+.home-wsline{margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.home-wsline b{font-size:15px;font-weight:650}
+.home-ghost{display:inline-flex!important;align-items:center;gap:7px;padding:6px 10px!important;border-radius:9px;color:var(--v-muted)!important}
+.home-ghost:hover,.home-ghost[aria-expanded="true"]{background:var(--hs-hover)!important;color:var(--v-text)!important}
+.home-ghost .i{width:15px;height:15px}
+.home-wsactions{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:12px;border:1px solid var(--hs-line)}
+.home-wsactions p{margin:0}
+.home-btns{display:flex;flex-wrap:wrap;gap:6px}
+.home-btns button,.home-btn{display:inline-flex!important;align-items:center;gap:6px;padding:7px 12px!important;border-radius:9px;border:1px solid var(--hs-line)!important;font-weight:550}
+.home-btns button:hover,.home-btn:hover{background:var(--hs-hover)!important}
+.home-btns button .i{width:15px;height:15px}
+.home-btn.primary{background:var(--v-accent)!important;color:var(--v-on-accent,#fff)!important;border-color:transparent!important}
+/* Sezioni: le larghe occupano la riga, le altre si affiancano a due a due e riempiono i buchi. */
+.home-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-auto-flow:row dense;gap:26px 32px}
+.home-block{min-width:0;position:relative;display:flex;flex-direction:column}.home-block.wide{grid-column:1 / -1}
+.home-bhead{display:flex;align-items:baseline;gap:10px;margin-bottom:8px}
+.home-bhead h3{margin:0;font-size:13px;font-weight:650;border:0;padding:0}
+.home-bhead>:last-child:not(h3){margin-left:auto}
+.home-block h4{margin:12px 0 4px;font-size:12px;font-weight:600;color:var(--v-muted)}
+.home-more{font-weight:600;padding:2px 4px!important;text-decoration:underline;text-decoration-color:rgba(var(--v-ink-rgb),.35);text-underline-offset:3px}
+.home-more:hover{text-decoration-color:currentColor}
+.home-empty{color:var(--v-muted);margin:4px 0 0;max-width:62ch}
+.home-error{color:var(--v-text);margin:6px 0 0;font-size:12px}
+.home-tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:4px}
+.home-tile{position:relative;display:flex!important;flex-direction:column;align-items:center;gap:6px;padding:10px 4px 8px!important;border-radius:10px;min-width:0}
+.home-tile:hover,.home-row:hover{background:var(--hs-hover)!important}
+.home-tile-name{font-size:12px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-key{position:absolute;top:4px;left:4px;font:600 10px/1 inherit;padding:2px 4px;border-radius:5px;border:1px solid var(--hs-line);color:var(--v-muted);opacity:0}
+.home-tile-x{position:absolute;top:2px;right:4px;width:20px;height:20px;display:grid;place-items:center;border-radius:6px;font-size:14px;opacity:0;color:var(--v-muted)}
+.home-tile-x:hover{background:var(--hs-hover);color:var(--v-text)}
+.home-tiles:hover .home-key,.home-tiles:focus-within .home-key,.home-tile:hover .home-tile-x,.home-tile:focus-visible .home-tile-x{opacity:1}
+.home-fav{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;flex:none;font-weight:700;font-size:13px;
+  background:rgba(var(--v-ink-rgb),.1);color:var(--v-text)}
+.home-fav.has-icon{background:rgba(255,255,255,.94);padding:5px}.home-fav.has-icon img{width:100%;height:100%;object-fit:contain}
+.home-fav.plus{background:none;border:1.5px dashed var(--hs-line);color:var(--v-muted);font-weight:500}
+.home-row .home-fav{width:22px;height:22px;font-size:11px;border-radius:6px}.home-row .home-fav.has-icon{padding:3px}
+.home-linkform{display:flex;gap:6px;margin-top:8px}
+.home-linkform input{flex:1;min-width:0;background:rgba(var(--v-field-rgb),.22);border:1px solid var(--hs-line);border-radius:9px;color:var(--v-text);padding:8px 10px;font:inherit}
+body[data-mode="chiaro"] .home-linkform input{background:#fff}
+.home-linkform button{padding:7px 12px!important;border-radius:9px;border:1px solid var(--hs-line)!important;font-weight:550}
+.home-rows{display:flex;flex-direction:column}
+.home-row{display:flex!important;align-items:center;gap:10px;padding:6px 8px!important;border-radius:8px;width:100%;min-height:38px}
+.home-row>.i{width:16px;height:16px;color:var(--v-muted);flex:none}
+.home-row-main{display:flex;flex-direction:column;min-width:0;flex:1}
+.home-row-title{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-row-sub{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.home-row-when{flex:none}
+.home-path{margin:6px 0 0}
+.home-state{margin:0 0 4px}.home-state b{font-weight:600}
+.home-state.on b::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--v-accent);margin-right:7px;vertical-align:1px}
+.home-btns+*,.home-block .home-btns{margin-top:10px}
+.home-notes{margin:0;padding-left:18px;display:flex;flex-direction:column;gap:3px}
+.home-abilities{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:2px 12px}
+.home-ability>.i{width:18px;height:18px}
+.home-key-inline{font:600 11px/1 inherit;padding:3px 6px;border-radius:5px;border:1px solid var(--hs-line);color:var(--v-muted);white-space:nowrap}
+.home-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
+.home-steps li{display:flex;align-items:center;gap:12px;padding:8px}
+.home-num{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--hs-line);font-weight:650;font-size:12px;flex:none}
+.home-block.widget{gap:0}.home-block.widget--webframe{padding-bottom:16px}
+.home-block .widget-notes{min-height:110px}
+@media(max-width:900px){.home-grid{grid-template-columns:1fr}}
+body.home-customizing .home-grid{grid-template-columns:1fr}
+@media(min-width:1400px){body.home-customizing .home-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:640px){.home-content{padding:0}.home-sheet{border-radius:0;border:0;padding:18px 16px}}
+.home-enter .home-sheet{animation:v-rise var(--dur-3) var(--ease-out) both}
+body[data-home-enter="false"] .home-enter *{animation:none!important}
+/* Personalizza: pannello a destra, la Home si stringe. */
+.home-custom{flex:none;width:340px;overflow:auto;padding:16px 16px 20px;background:rgb(var(--v-bg-rgb));border-left:1px solid rgba(var(--v-ink-rgb),.14);
+  color:var(--v-text);position:relative;z-index:2;zoom:var(--v-ui-scale)}
+.home-custom[hidden]{display:none}
+.home-custom :focus-visible{outline:2px solid var(--v-accent);outline-offset:2px}
+.home-custom h2{font-size:15px;margin:0}.home-custom h3{font-size:12px;color:var(--v-muted);margin:16px 0 6px;font-weight:650}
+.hc-head{display:flex;align-items:center;justify-content:space-between}
+.home-custom button,.home-custom select{font:inherit;color:inherit;background:none;border:1px solid rgba(var(--v-ink-rgb),.16);border-radius:8px;padding:5px 10px;cursor:pointer}
+.home-custom button:hover{background:rgba(var(--v-ink-rgb),.07)}
+.home-custom button:disabled{opacity:.35;cursor:default}
+.home-custom select{background:rgb(var(--v-bg-rgb));padding:4px 6px}
+.hc-note{color:var(--v-muted);font-size:12px;margin:8px 0 12px}
+.hc-seg{border:0;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}
+.hc-seg legend{font-size:12px;color:var(--v-muted);font-weight:650;margin-bottom:6px;padding:0}
+.hc-seg label{display:flex}.hc-seg input{position:absolute;opacity:0;pointer-events:none}
+.hc-seg span{padding:6px 10px;border-radius:8px;border:1px solid rgba(var(--v-ink-rgb),.16);cursor:pointer}
+.hc-seg input:checked+span{background:var(--v-accent);color:var(--v-on-accent,#fff);border-color:transparent;font-weight:600}
+.hc-seg input:focus-visible+span{outline:2px solid var(--v-accent);outline-offset:2px}
+.hc-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.hc-list li{display:grid;grid-template-columns:1fr auto;gap:4px 8px;padding:9px 4px;border-top:1px solid rgba(var(--v-ink-rgb),.08)}
+.hc-list li.off .hc-name>span{color:var(--v-muted)}
+.hc-name{display:flex;gap:8px;align-items:flex-start;cursor:pointer;min-width:0}.hc-name input{margin-top:2px;accent-color:var(--v-accent)}
+.hc-name small{display:block;color:var(--v-muted);font-size:11.5px}
+.hc-opts{grid-column:1;display:flex;flex-wrap:wrap;gap:6px 12px;padding-left:22px}
+.hc-count{display:flex;align-items:center;gap:6px;color:var(--v-muted);font-size:12px}
+.hc-move{grid-column:2;grid-row:1 / span 2;display:flex;gap:4px;align-self:start}.hc-move button{padding:3px 8px}
+.hc-add{display:flex;flex-wrap:wrap;gap:6px}
+.hc-reset{margin-top:14px}.hc-reset.armed{border-color:var(--v-text)!important;font-weight:600}
+.home-sheet kbd,.home-custom kbd{font-family:inherit}
+.home-ability .home-row-sub{white-space:normal}
+.home-ability{align-items:flex-start!important}.home-ability>.i{margin-top:2px}
+.hc-move button{font-variant-emoji:text;font-family:'Segoe UI Symbol','Segoe UI',sans-serif;color:var(--v-text)!important}
+.hc-move button{font-size:12px}
+@media(max-width:900px){.home-custom{width:290px}}
+/* Come prima della 0.57: il PNG ha il quadrato dell'icona, la maschera lo sfuma e resta il portale (senza alone). */
+.home-sheet .hero-logo{-webkit-mask:radial-gradient(circle,#000 52%,transparent 71%);mask:radial-gradient(circle,#000 52%,transparent 71%)}
